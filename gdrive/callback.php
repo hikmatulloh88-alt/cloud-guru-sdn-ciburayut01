@@ -48,7 +48,7 @@ try {
 
     global $pdo;
     $nowSql = date('Y-m-d H:i:s');
-    $stmt = $pdo->prepare('SELECT id, verifier_enc FROM google_drive_oauth_transactions WHERE user_id = ? AND state_value = ? AND expires_at > ? ORDER BY id DESC LIMIT 1');
+    $stmt = $pdo->prepare('SELECT verifier_enc FROM google_drive_oauth_transactions WHERE user_id = ? AND state_value = ? AND expires_at > ? LIMIT 1');
     $stmt->execute([$userId, $state, $nowSql]);
     $transaction = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$transaction) throw new RuntimeException('Transaksi OAuth tidak ditemukan. Klik Hubungkan Google Drive lagi.');
@@ -97,7 +97,7 @@ try {
     }
 
     gdrive_ensure_structure($userId);
-    $pdo->prepare('DELETE FROM google_drive_oauth_transactions WHERE id = ? AND user_id = ?')->execute([(int)$transaction['id'], $userId]);
+    $pdo->prepare('DELETE FROM google_drive_oauth_transactions WHERE user_id = ? AND state_value = ?')->execute([$userId, $state]);
     header('Location: /storage/index.php?gdrive=connected', true, 302);
     exit;
 } catch (Throwable $e) {

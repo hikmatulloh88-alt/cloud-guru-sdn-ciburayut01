@@ -97,6 +97,8 @@ function gdrive_require_tables(): void {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     $requiredCols = [
+        'google_email'            => 'VARCHAR(255) DEFAULT NULL',
+        'google_name'             => 'VARCHAR(255) DEFAULT NULL',
         'access_token_expires_at' => 'DATETIME DEFAULT NULL',
         'token_expires_at'        => 'DATETIME DEFAULT NULL',
         'root_folder_id'          => 'VARCHAR(255) DEFAULT NULL',
@@ -126,7 +128,7 @@ function gdrive_require_tables(): void {
 function gdrive_master_connection(): ?array {
     global $pdo;
     gdrive_require_tables();
-    $st = $pdo->query("SELECT * FROM google_drive_connections WHERE is_master = 1 AND refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY id DESC LIMIT 1");
+    $st = $pdo->query("SELECT * FROM google_drive_connections WHERE is_master = 1 AND refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY user_id ASC LIMIT 1");
     $row = $st ? $st->fetch(PDO::FETCH_ASSOC) : false;
     if (is_array($row) && !empty($row['refresh_token_enc'])) {
         return $row;
@@ -134,18 +136,22 @@ function gdrive_master_connection(): ?array {
 
     /* Fallback bila master lama tersimpan untuk user admin sebelum kolom is_master ada */
     try {
-        $stAdm = $pdo->query(
-            "SELECT g.* FROM google_drive_connections g
-             LEFT JOIN users u ON u.id_user = g.user_id
-             WHERE g.refresh_token_enc IS NOT NULL AND g.refresh_token_enc <> ''
-               AND (g.user_id = 1 OR LOWER(COALESCE(u.role, '')) IN ('admin', 'administrator', 'operator'))
-             ORDER BY (g.user_id = 1) DESC, g.id ASC LIMIT 1"
-        );
-        $admRow = $stAdm ? $stAdm->fetch(PDO::FETCH_ASSOC) : false;
-        if (is_array($admRow) && !empty($admRow['refresh_token_enc'])) {
-            $pdo->prepare('UPDATE google_drive_connections SET is_master = 1 WHERE user_id = ?')->execute([(int)$admRow['user_id']]);
-            $admRow['is_master'] = 1;
-            return $admRow;
+        $uCols = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+        $uIdCol = in_array('id_user', $uCols, true) ? 'id_user' : (in_array('id', $uCols, true) ? 'id' : '');
+        if ($uIdCol !== '') {
+            $stAdm = $pdo->query(
+                "SELECT g.* FROM google_drive_connections g
+                 LEFT JOIN users u ON u.`$uIdCol` = g.user_id
+                 WHERE g.refresh_token_enc IS NOT NULL AND g.refresh_token_enc <> ''
+                   AND (g.user_id = 1 OR LOWER(COALESCE(u.role, '')) IN ('admin', 'administrator', 'operator'))
+                 ORDER BY (g.user_id = 1) DESC, g.user_id ASC LIMIT 1"
+            );
+            $admRow = $stAdm ? $stAdm->fetch(PDO::FETCH_ASSOC) : false;
+            if (is_array($admRow) && !empty($admRow['refresh_token_enc'])) {
+                $pdo->prepare('UPDATE google_drive_connections SET is_master = 1 WHERE user_id = ?')->execute([(int)$admRow['user_id']]);
+                $admRow['is_master'] = 1;
+                return $admRow;
+            }
         }
     } catch (Throwable $e) {
         error_log('gdrive_master_connection fallback: ' . $e->getMessage());
@@ -343,11 +349,16 @@ function gdrive_user_folder_label(int $userId): string {
     global $pdo;
     $name = '';
     try {
-        $st = $pdo->prepare('SELECT nama, username FROM users WHERE id_user = ? LIMIT 1');
-        $st->execute([$userId]);
-        $u = $st->fetch(PDO::FETCH_ASSOC);
-        if ($u) {
-            $name = trim((string)($u['nama'] ?: $u['username'] ?: ''));
+        $uCols = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+        $uIdCol = in_array('id_user', $uCols, true) ? 'id_user' : (in_array('id', $uCols, true) ? 'id' : '');
+        $uNameCol = in_array('nama', $uCols, true) ? 'nama' : (in_array('name', $uCols, true) ? 'name' : 'username');
+        if ($uIdCol !== '') {
+            $st = $pdo->prepare("SELECT `$uNameCol` AS nama_disp, username FROM users WHERE `$uIdCol` = ? LIMIT 1");
+            $st->execute([$userId]);
+            $u = $st->fetch(PDO::FETCH_ASSOC);
+            if ($u) {
+                $name = trim((string)($u['nama_disp'] ?: $u['username'] ?: ''));
+            }
         }
     } catch (Throwable $e) {
     }

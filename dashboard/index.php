@@ -51,7 +51,7 @@ try {
         $colsGd = $pdo->query('SHOW COLUMNS FROM google_drive_connections')->fetchAll(PDO::FETCH_COLUMN);
         $hasMasterCol = in_array('is_master', $colsGd, true);
         if ($hasMasterCol) {
-            $st = $pdo->query("SELECT google_email, refresh_token_enc FROM google_drive_connections WHERE refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY is_master DESC, (user_id = 1) DESC, id ASC LIMIT 1");
+            $st = $pdo->query("SELECT google_email, refresh_token_enc FROM google_drive_connections WHERE refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY is_master DESC, (user_id = 1) DESC, user_id ASC LIMIT 1");
             $row = $st ? $st->fetch(PDO::FETCH_ASSOC) : false;
         } else {
             $st = $pdo->prepare("SELECT google_email, refresh_token_enc FROM google_drive_connections WHERE (user_id = ? OR user_id = 1) AND refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY (user_id = 1) DESC LIMIT 1");
