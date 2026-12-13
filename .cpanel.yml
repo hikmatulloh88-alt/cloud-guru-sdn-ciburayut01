@@ -3,6 +3,7 @@ deployment:
   tasks:
     - export DEPLOYPATH=/home/sdncibur/public_html/
     - /bin/mkdir -p $DEPLOYPATH/includes
+    - /bin/cp includes/compat.php $DEPLOYPATH/includes/compat.php
     - /bin/cp includes/auth.php $DEPLOYPATH/includes/auth.php
     - /bin/cp includes/csrf.php $DEPLOYPATH/includes/csrf.php
     - /bin/cp includes/sidebar.php $DEPLOYPATH/includes/sidebar.php
@@ -17,6 +18,9 @@ deployment:
     - /bin/cp ai-studio/generate.php $DEPLOYPATH/ai-studio/generate.php
     - /bin/cp ai-studio/status.php $DEPLOYPATH/ai-studio/status.php
     - /bin/cp ai-studio/download.php $DEPLOYPATH/ai-studio/download.php
+    - /bin/cp ai-studio/rrp.php $DEPLOYPATH/ai-studio/rrp.php
+    - /bin/cp ai-studio/generate_rrp.php $DEPLOYPATH/ai-studio/generate_rrp.php
+    - /bin/cp ai-studio/sumber.php $DEPLOYPATH/ai-studio/sumber.php
     - /bin/mkdir -p $DEPLOYPATH/self-healing
     - /bin/cp self-healing/logger.php $DEPLOYPATH/self-healing/
     - /bin/cp self-healing/patch_engine.php $DEPLOYPATH/self-healing/
@@ -30,9 +34,12 @@ deployment:
     - /bin/chmod 640 $DEPLOYPATH/config/database.php
     - /bin/cp config/database.example.php $DEPLOYPATH/config/database.example.php
     - /bin/chmod 644 $DEPLOYPATH/config/database.example.php
+    - /bin/cp config/database.local.example.php $DEPLOYPATH/config/database.local.example.php
+    - /bin/chmod 644 $DEPLOYPATH/config/database.local.example.php
     - /bin/mkdir -p $DEPLOYPATH/absensi_sd/config
-    - /bin/cp absensi_sd/config/database.php $DEPLOYPATH/absensi_sd/config/database.php
-    - /bin/chmod 640 $DEPLOYPATH/absensi_sd/config/database.php
+    - /bin/cp absensi_sd/config/database.local.example.php $DEPLOYPATH/absensi_sd/config/database.local.example.php
+    - /bin/chmod 644 $DEPLOYPATH/absensi_sd/config/database.local.example.php
+    - if [ ! -f "$DEPLOYPATH/absensi_sd/config/database.php" ]; then /bin/cp absensi_sd/config/database.php $DEPLOYPATH/absensi_sd/config/database.php && /bin/chmod 640 $DEPLOYPATH/absensi_sd/config/database.php; fi
     - /bin/cp config/google_drive_lib.php $DEPLOYPATH/config/
     - /bin/cp config/google_drive_lib.php $DEPLOYPATH/config/google_drive_lib.php
     - /bin/chmod 644 $DEPLOYPATH/config/google_drive_lib.php

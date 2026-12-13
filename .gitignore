@@ -32,3 +32,4 @@ Thumbs.db
 config/google_drive.php
 config/database.local.php
 config/config.local.php
+absensi_sd/config/database.local.php

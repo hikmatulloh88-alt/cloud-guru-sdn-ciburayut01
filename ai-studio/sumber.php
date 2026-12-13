@@ -1,198 +1,302 @@
 <?php
 declare(strict_types=1);
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) || !empty($_SESSION['user']) || !empty($_SESSION['username']) || !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) { $next = rawurlencode('/ai-studio/sumber.php'); header('Location: /auth/login.php?next=' . $next); exit; }
-require_once dirname(__DIR__) . '/includes/sidebar.php';
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
+            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
+            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
+if (!$loggedIn) {
+    $next = rawurlencode('/ai-studio/sumber.php');
+    header('Location: /auth/login.php?next=' . $next);
+    exit;
+}
+
+require_once dirname(__DIR__) . '/includes/csrf.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
+$csrfToken = cloudguru_csrf_token();
 $userId = (int)($_SESSION['user_id'] ?? $_SESSION['guru_id'] ?? 0);
 
 try {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS rpp_sumber_belajar (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        user_id BIGINT UNSIGNED NOT NULL,
-        nama_file_asli VARCHAR(255) NOT NULL,
-        nama_file_simpan VARCHAR(255) NOT NULL,
-        file_path VARCHAR(500) NOT NULL,
-        file_type VARCHAR(100) NOT NULL,
-        file_size INT UNSIGNED NOT NULL,
-        extracted_text LONGTEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_user (user_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS rpp_sumber_belajar (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT UNSIGNED NOT NULL,
+            nama_file_asli VARCHAR(255) NOT NULL,
+            nama_file_simpan VARCHAR(255) NOT NULL,
+            file_path VARCHAR(500) NOT NULL,
+            file_type VARCHAR(100) NOT NULL,
+            file_size INT UNSIGNED NOT NULL,
+            extracted_text LONGTEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_user (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
 } catch (Throwable $e) {
     error_log('RPP sumber table error: ' . $e->getMessage());
 }
 
 $uploadMsg = '';
 $uploadType = '';
+$uploadDir = dirname(__DIR__) . '/storage/sumber_rpp/';
 
-// --- Handle upload ---
+if (($_GET['status'] ?? '') === 'deleted') {
+    $uploadMsg = 'File sumber berhasil dihapus.';
+    $uploadType = 'success';
+}
+
+/* Proses upload buku sumber */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_upload'])) {
-    if (!isset($_FILES['file_sumber']) || $_FILES['file_sumber']['error'] !== UPLOAD_ERR_OK) {
-        $uploadMsg = 'Gagal mengunggah file.';
+    cloudguru_csrf_require_valid();
+    if (!isset($_FILES['file_sumber']) || (int)($_FILES['file_sumber']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $uploadMsg = 'Gagal mengunggah file. Pilih file terlebih dahulu dan pastikan ukuran di bawah batas server.';
+        $uploadType = 'error';
+    } elseif ($userId <= 0) {
+        $uploadMsg = 'Sesi pengguna tidak valid. Silakan login ulang.';
         $uploadType = 'error';
     } else {
         $file = $_FILES['file_sumber'];
-        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, ['pdf','doc','docx','txt'], true)) {
-            $uploadMsg = 'Hanya PDF, Word (.doc/.docx), dan TXT.';
+        $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['pdf', 'doc', 'docx', 'txt'], true)) {
+            $uploadMsg = 'Format file harus PDF, Word (.doc/.docx), atau TXT.';
             $uploadType = 'error';
-        } elseif ($file['size'] > 10 * 1024 * 1024) {
-            $uploadMsg = 'Ukuran maksimal 10 MB.';
+        } elseif ((int)$file['size'] < 1 || (int)$file['size'] > 10 * 1024 * 1024) {
+            $uploadMsg = 'Ukuran file harus antara 1 byte hingga 10 MB.';
+            $uploadType = 'error';
+        } elseif (!is_uploaded_file((string)$file['tmp_name'])) {
+            $uploadMsg = 'File upload tidak valid.';
             $uploadType = 'error';
         } else {
-            $uploadDir = dirname(__DIR__) . '/storage/sumber_rpp/';
-            if (!is_dir($uploadDir)) @mkdir($uploadDir, 0755, true);
-            $namaSimpan = uniqid('sumber_', true) . '.' . $ext;
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0755, true);
+            }
+            $htaccessPath = $uploadDir . '.htaccess';
+            if (is_dir($uploadDir) && !is_file($htaccessPath)) {
+                @file_put_contents(
+                    $htaccessPath,
+                    "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|php[0-9]*)$\">\n  Require all denied\n</FilesMatch>\n",
+                    LOCK_EX
+                );
+            }
+
+            try {
+                $namaSimpan = 'sumber_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+            } catch (Throwable $e) {
+                $namaSimpan = uniqid('sumber_', true) . '.' . $ext;
+            }
             $simpanPath = $uploadDir . $namaSimpan;
-            if (move_uploaded_file($file['tmp_name'], $simpanPath)) {
+
+            if (@move_uploaded_file((string)$file['tmp_name'], $simpanPath)) {
                 $extracted = '';
                 try {
                     if ($ext === 'txt') {
-                        $extracted = @file_get_contents($simpanPath) ?: '';
-                    } elseif ($ext === 'docx') {
+                        $extracted = trim((string)(@file_get_contents($simpanPath) ?: ''));
+                    } elseif ($ext === 'docx' && class_exists('ZipArchive')) {
                         $zip = new ZipArchive();
                         if ($zip->open($simpanPath) === true) {
                             $xml = $zip->getFromName('word/document.xml');
                             $zip->close();
                             if ($xml !== false) {
+                                $xml = str_replace(['</w:p>', '</w:tr>', '<w:br/>', '<w:br />'], "\n", $xml);
                                 $xml = strip_tags($xml);
-                                $xml = preg_replace('/\s+/', ' ', $xml);
-                                $extracted = trim(html_entity_decode($xml, ENT_QUOTES, 'UTF-8'));
+                                $xml = preg_replace('/[ \t]+/', ' ', $xml) ?? $xml;
+                                $xml = preg_replace('/\n{3,}/', "\n\n", $xml) ?? $xml;
+                                $extracted = trim(html_entity_decode($xml, ENT_QUOTES | ENT_XML1, 'UTF-8'));
                             }
                         }
                     } elseif ($ext === 'pdf') {
-                        $cmd = 'pdftotext ' . escapeshellarg($simpanPath) . ' -';
-                        $extracted = @shell_exec($cmd) ?: '';
-                        if (!$extracted) $extracted = '(Teks PDF tidak dapat diekstraksi otomatis.)';
+                        if (function_exists('shell_exec')) {
+                            $cmd = 'pdftotext ' . escapeshellarg($simpanPath) . ' - 2>/dev/null';
+                            $extracted = trim((string)(@shell_exec($cmd) ?: ''));
+                        }
+                        if ($extracted === '') {
+                            $extracted = '(Teks PDF tidak dapat diekstraksi otomatis di server; gunakan kolom Tambahan Teks atau unggah .docx/.txt.)';
+                        }
                     } elseif ($ext === 'doc') {
-                        $extracted = '(File .doc lama tidak didukung ekstraksi otomatis.)';
+                        $extracted = '(Format .doc lama tidak diekstraksi otomatis; disarankan .docx/.txt atau isi kolom Tambahan Teks.)';
                     }
                 } catch (Throwable $e) {
-                    $extracted = '(Gagal ekstraksi: ' . $e->getMessage() . ')';
+                    error_log('RPP sumber extract error: ' . $e->getMessage());
+                    $extracted = '(Ekstraksi teks tidak tersedia untuk file ini.)';
                 }
+
                 $teksTambahan = trim((string)($_POST['teks_tambahan'] ?? ''));
                 if ($teksTambahan !== '') {
-                    $extracted = ($extracted ? $extracted . "\n\n" : '') . $teksTambahan;
+                    $extracted = ($extracted !== '' ? $extracted . "\n\n" : '') . $teksTambahan;
                 }
-                $stmt = $pdo->prepare("INSERT INTO rpp_sumber_belajar (user_id, nama_file_asli, nama_file_simpan, file_path, file_type, file_size, extracted_text) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$userId, $file['name'], $namaSimpan, $simpanPath, $file['type'] ?? '', (int)$file['size'], $extracted]);
-                $uploadMsg = 'Berhasil diunggah: ' . htmlspecialchars($file['name']);
-                $uploadType = 'success';
+
+                try {
+                    $stmt = $pdo->prepare(
+                        'INSERT INTO rpp_sumber_belajar (user_id, nama_file_asli, nama_file_simpan, file_path, file_type, file_size, extracted_text)
+                         VALUES (?, ?, ?, ?, ?, ?, ?)'
+                    );
+                    $stmt->execute([
+                        $userId,
+                        mb_substr((string)$file['name'], 0, 250, 'UTF-8'),
+                        $namaSimpan,
+                        $simpanPath,
+                        mb_substr((string)($file['type'] ?? ''), 0, 95, 'UTF-8'),
+                        (int)$file['size'],
+                        $extracted,
+                    ]);
+                    $uploadMsg = 'Berhasil diunggah: ' . (string)$file['name'];
+                    $uploadType = 'success';
+                } catch (Throwable $e) {
+                    @unlink($simpanPath);
+                    error_log('RPP sumber save error: ' . $e->getMessage());
+                    $uploadMsg = 'Gagal menyimpan metadata sumber ke database.';
+                    $uploadType = 'error';
+                }
             } else {
-                $uploadMsg = 'Gagal menyimpan file.';
+                $uploadMsg = 'Gagal menyimpan file ke direktori penyimpanan.';
                 $uploadType = 'error';
             }
         }
     }
 }
 
-// --- Handle hapus ---
-if (isset($_GET['hapus']) && is_numeric($_GET['hapus'])) {
-    $id = (int)$_GET['hapus'];
-    $stmt = $pdo->prepare("SELECT file_path FROM rpp_sumber_belajar WHERE id=? AND user_id=? LIMIT 1");
-    $stmt->execute([$id, $userId]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    if ($row) {
-        @unlink($row['file_path']);
-        $pdo->prepare("DELETE FROM rpp_sumber_belajar WHERE id=? AND user_id=?")->execute([$id, $userId]);
-        $uploadMsg = 'File berhasil dihapus.';
-        $uploadType = 'success';
+/* Proses hapus sumber via POST + CSRF */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_hapus'])) {
+    cloudguru_csrf_require_valid();
+    $hapusId = (int)($_POST['hapus_id'] ?? 0);
+    if ($hapusId > 0 && $userId > 0) {
+        try {
+            $stmt = $pdo->prepare('SELECT file_path FROM rpp_sumber_belajar WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$hapusId, $userId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                $baseDirReal = realpath($uploadDir);
+                $fileReal = realpath((string)($row['file_path'] ?? ''));
+                if ($baseDirReal !== false && $fileReal !== false && strpos($fileReal, $baseDirReal . DIRECTORY_SEPARATOR) === 0 && is_file($fileReal)) {
+                    @unlink($fileReal);
+                }
+                $pdo->prepare('DELETE FROM rpp_sumber_belajar WHERE id = ? AND user_id = ?')->execute([$hapusId, $userId]);
+                header('Location: sumber.php?status=deleted');
+                exit;
+            }
+        } catch (Throwable $e) {
+            error_log('RPP sumber delete error: ' . $e->getMessage());
+            $uploadMsg = 'Gagal menghapus sumber belajar.';
+            $uploadType = 'error';
+        }
     }
 }
 
-// --- Daftar sumber ---
+/* Daftar sumber */
 $daftar = [];
 try {
-    $stmt = $pdo->prepare("SELECT id, nama_file_asli, file_type, file_size, created_at, extracted_text IS NOT NULL AND extracted_text <> '' AS ada_teks FROM rpp_sumber_belajar WHERE user_id=? ORDER BY created_at DESC");
-    $stmt->execute([$userId]);
-    $daftar = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (isset($pdo) && $pdo instanceof PDO && $userId > 0) {
+        $stmt = $pdo->prepare("SELECT id, nama_file_asli, file_type, file_size, created_at, (extracted_text IS NOT NULL AND extracted_text <> '') AS ada_teks FROM rpp_sumber_belajar WHERE user_id = ? ORDER BY created_at DESC");
+        $stmt->execute([$userId]);
+        $daftar = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 } catch (Throwable $e) {
     error_log('RPP sumber fetch error: ' . $e->getMessage());
 }
 
-function ukuranFormat($bytes) {
-    $u = ['B','KB','MB','GB'];
+function ukuranFormat(int $bytes): string
+{
+    $u = ['B', 'KB', 'MB', 'GB'];
     $i = 0;
-    while ($bytes >= 1024 && $i < 3) { $bytes /= 1024; $i++; }
-    return round($bytes, 2) . ' ' . $u[$i];
+    $v = (float)$bytes;
+    while ($v >= 1024 && $i < 3) {
+        $v /= 1024;
+        $i++;
+    }
+    return round($v, 2) . ' ' . $u[$i];
 }
 ?>
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sumber Belajar — AI Studio</title>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#f0f5fc;color:#0f172a;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .cg-main-content{min-height:100vh;padding:34px 40px 64px}
-.shell{max-width:900px;margin:0 auto}
-.card{border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:24px;background:rgba(255,255,255,.84);box-shadow:0 12px 30px rgba(15,35,68,.06);margin-bottom:20px}
+.shell{max-width:920px;margin:0 auto}
+.card{border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:24px;background:rgba(255,255,255,.88);box-shadow:0 12px 30px rgba(15,35,68,.06);margin-bottom:20px}
 h2{margin:0 0 10px;font-size:20px;font-weight:800;color:#0f172a}
-.label{display:block;font-size:12.5px;font-weight:700;color:#64748b;margin-top:12px;margin-bottom:6px}
-input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 13px;font:inherit;font-size:13.5px}
-textarea{min-height:140px;resize:vertical}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:none;border-radius:13px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin-top:14px;margin-bottom:6px}
+input,select,textarea{width:100%;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;padding:10px 13px;font:inherit;font-size:13.5px}
+textarea{min-height:120px;resize:vertical}
+.btn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:10px 18px;border:none;border-radius:13px;background:#1d4ed8;color:#fff;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none}
 .btn:hover{background:#1e40af}
 .btn-outline{border:1px solid #cbd5e1;background:#fff;color:#1e293b}
 .btn-outline:hover{border-color:#2563eb}
-.btn-sm{padding:6px 10px;font-size:12px}
+.btn-sm{margin-top:0;padding:6px 11px;font-size:12px;border-radius:9px}
 .btn-danger{border:1px solid #fca5a5;background:#fff;color:#b91c1c}
 .btn-danger:hover{background:#fef2f2;border-color:#fecaca}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left}
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:540px}
+th,td{border:1px solid #e2e8f0;padding:9px 10px;text-align:left}
 th{background:#f1f5f9;color:#475569;font-weight:700}
 tr:nth-child(even){background:#f8fafc}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8}
 .msg{padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:13.5px}
 .msg.success{background:#ecfdf5;color:#065f46;border:1px solid #bbf7d0}
 .msg.error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+@media(max-width:900px){.cg-main-content{padding:22px 16px 56px}}
 </style>
 </head>
 <body>
+<?php require_once dirname(__DIR__) . '/includes/sidebar.php'; ?>
 <main class="cg-main-content">
 <div class="shell">
-<?php if ($uploadMsg): ?>
-<div class="msg <?= $uploadType ?>"><?= htmlspecialchars($uploadMsg) ?></div>
+<?php if ($uploadMsg !== ''): ?>
+<div class="msg <?= htmlspecialchars($uploadType, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($uploadMsg, ENT_QUOTES, 'UTF-8') ?></div>
 <?php endif; ?>
 
 <div class="card">
-<h2>📚 Upload Buku Sumber RPP</h2>
-<p style="color:#64748b;font-size:13.5px">Unggah buku paket, modul, atau referensi (PDF / Word / TXT). Sistem akan mencoba membaca isi file agar AI menghasilkan RPP yang lebih akurat dan relevan.</p>
-<form method="POST" enctype="multipart/form-data">
-<input type="hidden" name="action_upload" value="1">
-<div class="label">Pilih File</div>
-<input type="file" name="file_sumber" accept=".pdf,.doc,.docx,.txt" required>
-<div class="label">Tambahan Teks (opsional)</div>
-<textarea name="teks_tambahan" placeholder="Salin bagian penting dari buku yang ingin dijadikan acuan RPP..."></textarea>
-<button type="submit" class="btn">📤 Unggah &amp; Simpan</button>
-</form>
+  <h2>📚 Upload Buku Sumber RPP</h2>
+  <p style="color:#64748b;font-size:13.5px;margin:0">Unggah buku paket, modul, atau referensi (PDF / Word / TXT). Disarankan format <strong>.docx</strong> atau <strong>.txt</strong>, atau salin ringkasan materi ke kolom tambahan di bawah.</p>
+  <form method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+    <input type="hidden" name="action_upload" value="1">
+    <div class="label">Pilih File (Maks. 10 MB)</div>
+    <input type="file" name="file_sumber" accept=".pdf,.doc,.docx,.txt" required>
+    <div class="label">Tambahan Teks / Ringkasan Materi (opsional)</div>
+    <textarea name="teks_tambahan" placeholder="Salin bagian penting dari buku yang ingin dijadikan acuan RPP..."></textarea>
+    <button type="submit" class="btn">📤 Unggah &amp; Simpan</button>
+  </form>
 </div>
 
 <div class="card">
-<h2>Daftar Sumber Belajar</h2>
-<?php if (!$daftar): ?>
-<p style="color:#64748b">Belum ada file sumber yang diunggah.</p>
-<?php else: ?>
-<table>
-<thead><tr><th>File</th><th>Tipe</th><th>Ukuran</th><th>Teks</th><th>Diupload</th><th>Aksi</th></tr></thead>
-<tbody>
-<?php foreach ($daftar as $row): ?>
-<tr>
-<td><?= htmlspecialchars($row['nama_file_asli']) ?></td>
-<td><span class="badge"><?= strtoupper(pathinfo($row['nama_file_asli'], PATHINFO_EXTENSION)) ?></span></td>
-<td><?= ukuranFormat((int)$row['file_size']) ?></td>
-<td><?= $row['ada_teks'] ? '✓' : '✗' ?></td>
-<td><?= date('d M Y H:i', strtotime($row['created_at'])) ?></td>
-<td><a href="?hapus=<?= $row['id'] ?>" class="btn btn-danger btn-sm" onclick="return confirm('Hapus sumber ini?')">Hapus</a></td>
-</tr>
-<?php endforeach; ?>
-</tbody>
-</table>
-<?php endif; ?>
+  <h2>Daftar Sumber Belajar</h2>
+  <?php if (!$daftar): ?>
+    <p style="color:#64748b;margin:0">Belum ada file sumber yang diunggah.</p>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>File</th><th>Tipe</th><th>Ukuran</th><th>Teks</th><th>Diupload</th><th>Aksi</th></tr></thead>
+        <tbody>
+        <?php foreach ($daftar as $row): ?>
+          <tr>
+            <td><?= htmlspecialchars((string)$row['nama_file_asli'], ENT_QUOTES, 'UTF-8') ?></td>
+            <td><span class="badge"><?= htmlspecialchars(strtoupper(pathinfo((string)$row['nama_file_asli'], PATHINFO_EXTENSION)), ENT_QUOTES, 'UTF-8') ?></span></td>
+            <td><?= htmlspecialchars(ukuranFormat((int)$row['file_size']), ENT_QUOTES, 'UTF-8') ?></td>
+            <td><?= !empty($row['ada_teks']) ? '✓' : '✗' ?></td>
+            <td><?= htmlspecialchars(date('d M Y H:i', strtotime((string)$row['created_at'])), ENT_QUOTES, 'UTF-8') ?></td>
+            <td>
+              <form method="POST" style="display:inline" onsubmit="return confirm('Hapus sumber belajar ini?')">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="action_hapus" value="1">
+                <input type="hidden" name="hapus_id" value="<?= (int)$row['id'] ?>">
+                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
 </div>
 
 <p><a href="/ai-studio/rrp.php" class="btn btn-outline">⬅ Kembali ke Pembuat RPP</a></p>

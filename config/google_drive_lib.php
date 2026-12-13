@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 /* Google Drive integration library. Keep google_drive.php server-only. */
 require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/google_drive.php';
+$googleDriveConfig = __DIR__ . '/google_drive.php';
+if (!is_file($googleDriveConfig)) {
+    throw new RuntimeException('config/google_drive.php belum dibuat, salin dari config/google_drive.example.php.');
+}
+require_once $googleDriveConfig;
 
 if (!isset($pdo) || !($pdo instanceof PDO)) {
     throw new RuntimeException('Koneksi database PDO ($pdo) tidak tersedia dari config/config.php.');

@@ -4,37 +4,61 @@ declare(strict_types=1);
 /**
  * Cloud Guru database configuration.
  *
- * Set the CLOUD_DB_* variables on the server. For hosts that expose one
- * database to both applications, DB_* variables are also supported.
+ * Reads CLOUD_DB_* / DB_* environment variables first, then falls back
+ * to server-only config/database.local.php if present.
  */
 
-$host = getenv('CLOUD_DB_HOST') ?: getenv('DB_HOST') ?: 'localhost';
-$database = getenv('CLOUD_DB_NAME') ?: getenv('DB_NAME') ?: '';
-$user = getenv('CLOUD_DB_USER') ?: getenv('DB_USER') ?: '';
-$password = getenv('CLOUD_DB_PASS') ?: getenv('DB_PASS') ?: '';
+$cgEnv = static function (array $names): ?string {
+    foreach ($names as $name) {
+        $val = getenv($name);
+        if ($val === false || $val === '') {
+            $val = $_ENV[$name] ?? ($_SERVER[$name] ?? '');
+        }
+        if (is_string($val) && $val !== '') {
+            return $val;
+        }
+    }
+    return null;
+};
+
+$localCfg = [];
+$localPath = __DIR__ . '/database.local.php';
+if (is_file($localPath)) {
+    $loaded = require $localPath;
+    if (is_array($loaded)) {
+        $localCfg = $loaded;
+    } else {
+        error_log('config/database.local.php must return an array.');
+    }
+}
+
+$host     = $cgEnv(['CLOUD_DB_HOST', 'DB_HOST']) ?? (string)($localCfg['host'] ?? 'localhost');
+$database = $cgEnv(['CLOUD_DB_NAME', 'DB_NAME']) ?? (string)($localCfg['database'] ?? $localCfg['name'] ?? '');
+$user     = $cgEnv(['CLOUD_DB_USER', 'DB_USER']) ?? (string)($localCfg['username'] ?? $localCfg['user'] ?? '');
+$password = $cgEnv(['CLOUD_DB_PASS', 'DB_PASS']) ?? (string)($localCfg['password'] ?? $localCfg['pass'] ?? '');
 
 if ($database === '' || $user === '') {
+    error_log('Konfigurasi database Cloud Guru belum disetel (CLOUD_DB_* / config/database.local.php).');
+    http_response_code(500);
     throw new RuntimeException('Konfigurasi database Cloud Guru belum disetel pada server.');
 }
 
-define('DB_HOST', $host);
-define('DB_NAME', $database);
-define('DB_USER', $user);
-define('DB_PASS', $password);
+if (!defined('DB_HOST')) define('DB_HOST', $host);
+if (!defined('DB_NAME')) define('DB_NAME', $database);
+if (!defined('DB_USER')) define('DB_USER', $user);
+if (!defined('DB_PASS')) define('DB_PASS', $password);
 
-if (getenv('ABSENSI_DB_HOST') || getenv('DB_HOST')) {
-    define('ABSENSI_DB_HOST', getenv('ABSENSI_DB_HOST') ?: $host);
+if (!defined('ABSENSI_DB_HOST') && ($cgEnv(['ABSENSI_DB_HOST', 'DB_HOST']) !== null)) {
+    define('ABSENSI_DB_HOST', $cgEnv(['ABSENSI_DB_HOST', 'DB_HOST']) ?? $host);
 }
-if (getenv('ABSENSI_DB_NAME') || getenv('DB_NAME')) {
-    define('ABSENSI_DB_NAME', getenv('ABSENSI_DB_NAME') ?: $database);
+if (!defined('ABSENSI_DB_NAME') && ($cgEnv(['ABSENSI_DB_NAME', 'DB_NAME']) !== null)) {
+    define('ABSENSI_DB_NAME', $cgEnv(['ABSENSI_DB_NAME', 'DB_NAME']) ?? $database);
 }
-if (getenv('ABSENSI_DB_USER') || getenv('DB_USER')) {
-    define('ABSENSI_DB_USER', getenv('ABSENSI_DB_USER') ?: $user);
+if (!defined('ABSENSI_DB_USER') && ($cgEnv(['ABSENSI_DB_USER', 'DB_USER']) !== null)) {
+    define('ABSENSI_DB_USER', $cgEnv(['ABSENSI_DB_USER', 'DB_USER']) ?? $user);
 }
-if (getenv('ABSENSI_DB_PASS') !== false || getenv('DB_PASS') !== false) {
-    define('ABSENSI_DB_PASS', getenv('ABSENSI_DB_PASS') !== false
-        ? getenv('ABSENSI_DB_PASS')
-        : $password);
+if (!defined('ABSENSI_DB_PASS') && ($cgEnv(['ABSENSI_DB_PASS', 'DB_PASS']) !== null)) {
+    define('ABSENSI_DB_PASS', $cgEnv(['ABSENSI_DB_PASS', 'DB_PASS']) ?? $password);
 }
 
 try {

@@ -61,6 +61,13 @@ function sh_patch_blocked(string $path): bool
 
 function sh_patch_php_lint(string $file): array
 {
+    if (!function_exists('exec')) {
+        return [
+            'available' => false,
+            'ok' => true,
+            'message' => 'Fungsi exec() dinonaktifkan di server; syntax check dilewati.',
+        ];
+    }
     $php = PHP_BINARY;
     if (!is_file($php) || !is_executable($php)) {
         return [
