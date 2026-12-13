@@ -47,8 +47,9 @@ try {
     }
 
     global $pdo;
-    $stmt = $pdo->prepare('SELECT id, verifier_enc FROM google_drive_oauth_transactions WHERE user_id = ? AND state_value = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1');
-    $stmt->execute([$userId, $state]);
+    $nowSql = date('Y-m-d H:i:s');
+    $stmt = $pdo->prepare('SELECT id, verifier_enc FROM google_drive_oauth_transactions WHERE user_id = ? AND state_value = ? AND expires_at > ? ORDER BY id DESC LIMIT 1');
+    $stmt->execute([$userId, $state, $nowSql]);
     $transaction = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$transaction) throw new RuntimeException('Transaksi OAuth tidak ditemukan. Klik Hubungkan Google Drive lagi.');
     $verifier = gdrive_decrypt((string) $transaction['verifier_enc']);
