@@ -80,12 +80,9 @@ body.login-page .login-visual-card{
   box-shadow:0 15px 34px rgba(3,25,52,.2),inset 0 1px rgba(255,255,255,.18);
   backdrop-filter:blur(12px);
 }
-body.login-page .login-visual-card-main{z-index:1;gap:12px;min-width:210px;padding:13px 15px;font-size:13px;font-weight:800}
-body.login-page .login-visual-card-main small{display:block;font-size:11px;font-weight:500;color:#bae6fd}
-body.login-page .login-visual-card-main b{
-  display:grid;width:40px;height:40px;place-items:center;border-radius:12px;
-  background:#fff;color:#0f4c9c;font-size:16px;font-weight:800;
-}
+body.login-page .login-visual-card-main{z-index:1;flex-direction:column;align-items:flex-start;gap:6px;min-width:236px;padding:15px 18px;font-size:13px;font-weight:800}
+body.login-page .login-visual-logo{display:block;height:52px;width:auto;max-width:210px;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(0,229,255,.32))}
+body.login-page .login-visual-meta small{display:block;font-size:11px;font-weight:600;color:#bae6fd}
 body.login-page .login-visual-card-small{
   z-index:2;margin:46px 0 0 -22px;padding:9px 12px;color:#e0f2fe;font-size:11px;font-weight:700;
 }
@@ -103,6 +100,17 @@ body.login-page .login-back-portal{
 body.login-page .login-back-portal:hover{background:#e2e8f0;color:#0f172a}
 
 body.login-page .login-card{width:min(395px,100%);margin:auto}
+body.login-page .login-cg-mark{
+  display:inline-flex;align-items:center;justify-content:center;
+  margin-bottom:14px;padding:10px 18px;border-radius:16px;
+  background:linear-gradient(125deg,#061630,#0d3269);
+  border:1px solid rgba(0,229,255,.36);
+  box-shadow:0 12px 26px rgba(9,30,66,.16),inset 0 1px rgba(255,255,255,.15);
+}
+body.login-page .login-cg-mark img{
+  display:block;height:44px;width:auto;max-width:210px;object-fit:contain;
+  filter:drop-shadow(0 3px 10px rgba(0,229,255,.26));
+}
 body.login-page .login-mobile-brand{display:none}
 body.login-page .login-card h1{margin:0 0 8px;color:#0f172a;font-size:clamp(24px,3vw,30px);font-weight:800;letter-spacing:-.03em}
 body.login-page .login-card p{margin:0;color:#64748b;font-size:14px;line-height:1.6}

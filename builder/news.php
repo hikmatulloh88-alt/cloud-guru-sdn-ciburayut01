@@ -151,7 +151,7 @@ $rows = $pdo->query('SELECT * FROM website_builder_news ORDER BY COALESCE(publis
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Berita &amp; Pengumuman — Editor Website</title>
-<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<link rel="icon" type="image/png" href="/assets/images/logo-cloud-guru-icon.png?v=1">
 <script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
 <link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">

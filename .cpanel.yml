@@ -62,6 +62,10 @@ deployment:
     - /bin/chmod 644 $DEPLOYPATH/assets/images/logo-sekolah.svg
     - /bin/cp assets/images/logo-sekolah-ciburayut.svg $DEPLOYPATH/assets/images/logo-sekolah-ciburayut.svg
     - /bin/chmod 644 $DEPLOYPATH/assets/images/logo-sekolah-ciburayut.svg
+    - /bin/cp assets/images/logo-cloud-guru.png $DEPLOYPATH/assets/images/logo-cloud-guru.png
+    - /bin/chmod 644 $DEPLOYPATH/assets/images/logo-cloud-guru.png
+    - /bin/cp assets/images/logo-cloud-guru-icon.png $DEPLOYPATH/assets/images/logo-cloud-guru-icon.png
+    - /bin/chmod 644 $DEPLOYPATH/assets/images/logo-cloud-guru-icon.png
     - /bin/cp assets/js/cg-theme.js $DEPLOYPATH/assets/js/cg-theme.js
     - /bin/cp assets/js/page-image-upload.js $DEPLOYPATH/assets/js/page-image-upload.js
     - /bin/cp assets/js/visual-settings.js $DEPLOYPATH/assets/js/visual-settings.js

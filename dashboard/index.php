@@ -76,7 +76,7 @@ function dash_e($v): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Dashboard — Cloud Guru</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+  <link rel="icon" type="image/png" href="/assets/images/logo-cloud-guru-icon.png?v=1">
   <script src="/assets/js/cg-theme.js?v=1"></script>
   <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
   <link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">
@@ -133,6 +133,21 @@ function dash_e($v): string {
     .hero-btn-primary:hover{transform:translateY(-2px);background:#f0f9ff;box-shadow:0 14px 28px rgba(4,18,44,.25)}
     .hero-btn-secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
     .hero-btn-secondary:hover{background:rgba(255,255,255,.22);transform:translateY(-2px)}
+    .hero-brand-art{
+      position:relative;z-index:1;flex:none;display:grid;place-items:center;
+      padding:18px 24px;border-radius:22px;
+      background:rgba(4,16,38,.48);border:1px solid rgba(0,229,255,.32);
+      box-shadow:inset 0 1px rgba(255,255,255,.18),0 18px 40px rgba(2,10,28,.32);
+      -webkit-backdrop-filter:saturate(170%) blur(14px);
+      backdrop-filter:saturate(170%) blur(14px);
+    }
+    .hero-brand-art img{
+      display:block;width:auto;max-width:250px;height:78px;object-fit:contain;
+      filter:drop-shadow(0 6px 18px rgba(0,229,255,.32));
+    }
+    @media(max-width:960px){
+      .hero-brand-art{display:none}
+    }
 
     /* Status Strip */
     .drive-strip{
@@ -245,6 +260,9 @@ function dash_e($v): string {
             <span>SICIBU · Absensi &amp; Rapor</span>
           </a>
         </div>
+      </div>
+      <div class="hero-brand-art" aria-hidden="true">
+        <img src="/assets/images/logo-cloud-guru.png?v=1" alt="">
       </div>
     </section>
 

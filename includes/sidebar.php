@@ -123,17 +123,19 @@ $cgInitial = strtoupper(function_exists('mb_substr') ? mb_substr($cgName, 0, 1, 
 }
 .cg-sidebar::-webkit-scrollbar{width:5px}
 .cg-sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
-.cg-brand{display:flex;align-items:center;gap:11px;padding:4px 6px 18px;min-height:48px;box-sizing:border-box}
+.cg-brand{display:flex;align-items:center;gap:10px;padding:4px 4px 16px;min-height:52px;box-sizing:border-box}
 .cg-brand-logo{
-  display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;
-  border:1px solid rgba(125,211,252,.35);border-radius:13px;
-  background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(37,99,235,.22));
-  box-shadow:inset 0 1px rgba(255,255,255,.3),0 8px 20px rgba(2,12,32,.25);
-  color:#bae6fd;
+  display:none;place-items:center;width:44px;height:44px;flex:0 0 44px;
+  border:1px solid rgba(0,229,255,.32);border-radius:13px;
+  background:linear-gradient(135deg,rgba(8,24,52,.85),rgba(13,44,92,.72));
+  box-shadow:inset 0 1px rgba(255,255,255,.22),0 8px 20px rgba(2,12,32,.35);
+  color:#bae6fd;overflow:hidden;padding:4px;box-sizing:border-box;
 }
+.cg-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 2px 6px rgba(0,229,255,.35))}
 .cg-brand-logo svg{width:21px;height:21px}
+.cg-brand-img{display:block;width:auto;max-width:176px;height:46px;object-fit:contain;object-position:left center;filter:drop-shadow(0 4px 12px rgba(0,229,255,.26))}
 .cg-brand-name{font-size:17px;font-weight:800;letter-spacing:-.03em;color:#fff;line-height:1.15}
-.cg-brand-sub{display:block;margin-top:2px;color:#93c5fd;font-size:11px;font-weight:600}
+.cg-brand-sub{display:block;margin-top:3px;padding-left:2px;color:#93c5fd;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .cg-user{
   display:flex;align-items:center;gap:11px;margin:0 2px 18px;padding:11px 12px;
   border:1px solid rgba(255,255,255,.13);border-radius:16px;min-width:0;
@@ -199,6 +201,7 @@ body.cg-sidebar-ready.cg-sidebar-collapsed .cg-section-title,
 body.cg-sidebar-ready.cg-sidebar-collapsed .cg-nav-label,
 body.cg-sidebar-ready.cg-sidebar-collapsed .cg-nav-badge{display:none}
 body.cg-sidebar-ready.cg-sidebar-collapsed .cg-brand{padding-left:0;padding-right:0;justify-content:center;cursor:pointer}
+body.cg-sidebar-ready.cg-sidebar-collapsed .cg-brand-logo{display:grid}
 .cg-brand-text{min-width:0}
 body.cg-sidebar-ready.cg-sidebar-collapsed .cg-brand .cg-sidebar-toggle{display:none}
 body.cg-sidebar-ready.cg-sidebar-collapsed .cg-user{justify-content:center;margin-left:0;margin-right:0;padding:8px 0}
@@ -219,12 +222,15 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
     box-shadow:0 8px 25px rgba(7,18,40,.16);font-family:var(--cg-font);
   }
   .cg-mobile-left{display:flex;align-items:center;gap:11px}
+  .cg-mobile-logo{display:block;height:34px;width:auto;max-width:128px;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,229,255,.28))}
   .cg-mobile-title{font-weight:800;font-size:15px;letter-spacing:-.02em}
-  .cg-mobile-sub{font-size:11px;color:#93c5fd;font-weight:600}
+  .cg-mobile-sub{font-size:10px;color:#93c5fd;font-weight:700;letter-spacing:.03em}
   .cg-overlay{position:fixed;inset:0;z-index:10000;background:rgba(6,15,34,.55);backdrop-filter:blur(3px)}
   body.cg-mobile-open .cg-overlay{display:block}
   body.cg-sidebar-ready .cg-main-content{margin-left:0!important}
   body.cg-sidebar-ready.cg-sidebar-collapsed .cg-sidebar{width:284px!important}
+  body.cg-sidebar-ready.cg-sidebar-collapsed .cg-brand-logo{display:none!important}
+  body.cg-sidebar-ready.cg-sidebar-collapsed .cg-brand-text{display:block!important}
 }
 .cg-sidebar a,.cg-sidebar button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style>
@@ -233,7 +239,7 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
   <div class="cg-mobile-left">
     <button class="cg-sidebar-toggle" type="button" onclick="cgToggleMobile()" aria-label="Buka menu navigasi">☰</button>
     <div>
-      <div class="cg-mobile-title">Cloud Guru</div>
+      <img class="cg-mobile-logo" src="/assets/images/logo-cloud-guru.png?v=1" alt="Cloud Guru">
       <div class="cg-mobile-sub">SDN Ciburayut 01</div>
     </div>
   </div>
@@ -245,9 +251,9 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
 
 <aside class="cg-sidebar" id="cgSidebar">
   <div class="cg-brand" onclick="if(document.body.classList.contains('cg-sidebar-collapsed'))cgToggleDesktop()" title="Cloud Guru SDN Ciburayut 01">
-    <div class="cg-brand-logo" aria-hidden="true"><?= cg_sidebar_svg('cloud') ?></div>
+    <div class="cg-brand-logo" aria-hidden="true"><img src="/assets/images/logo-cloud-guru-icon.png?v=1" alt=""></div>
     <div class="cg-brand-text">
-      <div class="cg-brand-name">Cloud Guru</div>
+      <img class="cg-brand-img" src="/assets/images/logo-cloud-guru.png?v=1" alt="Cloud Guru">
       <span class="cg-brand-sub">SDN Ciburayut 01</span>
     </div>
     <button class="cg-sidebar-toggle" type="button" onclick="event.stopPropagation();cgToggleDesktop()" aria-label="Ciutkan menu" style="margin-left:auto">‹</button>

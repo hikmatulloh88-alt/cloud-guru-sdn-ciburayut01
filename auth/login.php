@@ -159,11 +159,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Masuk — Cloud Guru SDN Ciburayut 01</title>
-<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<link rel="icon" type="image/png" href="/assets/images/logo-cloud-guru-icon.png?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/auth/login.css?v=2">
+<link rel="stylesheet" href="/auth/login.css?v=3">
 </head>
 <body class="login-page">
 <main class="login-stage">
@@ -181,7 +181,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <p>Kelola administrasi pembelajaran, arsip Google Drive, dan layanan digital pendidikan dengan akun yang sama seperti Aplikasi Absensi.</p>
       <div class="login-visual" aria-hidden="true">
         <span class="login-visual-orbit"></span>
-        <span class="login-visual-card login-visual-card-main"><b>01</b><span>Cloud Guru<small>Terintegrasi Absensi</small></span></span>
+        <span class="login-visual-card login-visual-card-main">
+          <img class="login-visual-logo" src="/assets/images/logo-cloud-guru.png?v=1" alt="">
+          <span class="login-visual-meta"><small>Terintegrasi Absensi &amp; Drive</small></span>
+        </span>
         <span class="login-visual-card login-visual-card-small">✓ Single Sign-On</span>
       </div>
     </div>
@@ -194,7 +197,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
     <div class="login-card">
       <div class="login-heading">
-        <span class="login-mobile-brand">Cloud Guru · SDN Ciburayut 01</span>
+        <div class="login-cg-mark">
+          <img src="/assets/images/logo-cloud-guru.png?v=1" alt="Cloud Guru">
+        </div>
+        <span class="login-mobile-brand">SDN Ciburayut 01 · Portal Guru</span>
         <h1>Selamat Datang Kembali</h1>
         <p>Masukkan username dan password yang sama dengan Aplikasi Absensi.</p>
       </div>
