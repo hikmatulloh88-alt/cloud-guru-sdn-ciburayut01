@@ -10,7 +10,7 @@ require_once __DIR__.'/includes/portal_sync.php';
 require_once __DIR__.'/config/school_stats.php';
 $pageSlug=strtolower(trim((string)($_GET['page']??'home')));
 if(!preg_match('/^[a-z0-9-]{1,120}$/',$pageSlug))$pageSlug='home';
-$settings=['site_name'=>'SDN CIBURAYUT 01','tagline'=>'Portal Informasi Sekolah','logo_url'=>'','favicon_url'=>'','address'=>'Cigombong, Kabupaten Bogor','phone'=>'','email'=>'info@sdnciburayut01.com','whatsapp'=>'','facebook_url'=>'','instagram_url'=>'','youtube_url'=>'','maps_embed_url'=>'','maps_link'=>'','footer_text'=>'© '.date('Y').' SDN Ciburayut 01. Semua hak dilindungi.','primary_color'=>'#1565c0','seo_title'=>'','seo_description'=>'Portal resmi SDN Ciburayut 01. Informasi sekolah, berita, agenda, profil guru, galeri, dan layanan digital.','seo_keywords'=>'SDN Ciburayut 01, sekolah dasar, Ciburayut, Cigombong, Bogor, portal sekolah','seo_author'=>'SDN Ciburayut 01','seo_og_image'=>'','seo_canonical'=>'','seo_robots'=>'index,follow'];
+$settings=['site_name'=>'SDN CIBURAYUT 01','tagline'=>'Portal Informasi Sekolah','site_theme'=>'cyber','logo_url'=>'','favicon_url'=>'','address'=>'Cigombong, Kabupaten Bogor','phone'=>'','email'=>'info@sdnciburayut01.com','whatsapp'=>'','facebook_url'=>'','instagram_url'=>'','youtube_url'=>'','maps_embed_url'=>'','maps_link'=>'','footer_text'=>'© '.date('Y').' SDN Ciburayut 01. Semua hak dilindungi.','primary_color'=>'#1565c0','seo_title'=>'','seo_description'=>'Portal resmi SDN Ciburayut 01. Informasi sekolah, berita, agenda, profil guru, galeri, dan layanan digital.','seo_keywords'=>'SDN Ciburayut 01, sekolah dasar, Ciburayut, Cigombong, Bogor, portal sekolah','seo_author'=>'SDN Ciburayut 01','seo_og_image'=>'','seo_canonical'=>'','seo_robots'=>'index,follow'];
 /* Homepage hero values must be whitelisted before reading website_builder_settings. */
 $settings += [
     'hero_image' => '',
@@ -459,9 +459,11 @@ $published = preg_replace('~<nav\\b[^>]*>\\s*</nav>~is', '', (string)$published)
 $robots=trim((string)($settings['seo_robots']??'index,follow'));
 $ogImage=trim((string)($settings['seo_og_image']??''));
 if(!$ogImage)$ogImage=trim((string)($settings['hero_image']??''));
+$publicTheme = (($settings['site_theme'] ?? 'cyber') === 'cyber') ? 'cyber' : 'light';
 ?>
-<!doctype html><html lang="id"><head>
+<!doctype html><html lang="id"<?= $publicTheme === 'cyber' ? ' data-public-theme="cyber"' : '' ?>><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){try{if(location.search.indexOf('cgvisual=')!==-1)return;var s=localStorage.getItem('cgPublicTheme');if(s==='cyber')document.documentElement.setAttribute('data-public-theme','cyber');else if(s==='light')document.documentElement.removeAttribute('data-public-theme');}catch(e){}})();</script>
 <title><?=htmlspecialchars($title)?></title>
 <meta name="description" content="<?=htmlspecialchars($description)?>">
 <meta name="keywords" content="<?=htmlspecialchars($settings['seo_keywords']??'')?>">
@@ -514,10 +516,10 @@ body{margin:0;background:#f5f8fb}
 </style>
 
 
-<link rel="stylesheet" href="/assets/css/cloud-guru-public-overrides.css?v=5"><link rel="stylesheet" href="/assets/css/glass-ui.css?v=2"></head><body>
+<link rel="stylesheet" href="/assets/css/cloud-guru-public-overrides.css?v=5"><link rel="stylesheet" href="/assets/css/glass-ui.css?v=2"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/css/public-cyber.css?v=1"></head><body>
 <header class="published-header<?= $header['header_transparent']?' header-transparent':'' ?><?= $header['header_overlay']?' header-overlay':'' ?>">
 <div class="ph-brand"><?php if($settings['logo_url']):?><img src="<?=htmlspecialchars($settings['logo_url'])?>" alt="Logo sekolah"><?php else:?><div class="ph-logo">01</div><?php endif;?><div class="ph-copy"><b><?=htmlspecialchars($settings['site_name'])?></b><small><?=htmlspecialchars($settings['tagline'])?></small></div></div>
-<?php if($navbar['navbar_enabled']):?><details class="ph-menu-wrap"><summary class="ph-menu" aria-label="Buka menu"><span class="ph-menu-open">☰</span><span class="ph-menu-close">✕</span></summary><nav class="ph-nav nav-style-<?=htmlspecialchars($navbar['navbar_style'])?>"><?php foreach($navbar['navbar_items'] as $it):$navHref=(string)($it['url']??'#');$navQuery=[];parse_str((string)(parse_url($navHref,PHP_URL_QUERY)??''),$navQuery);$navActive=isset($navQuery['page'])&&strtolower((string)$navQuery['page'])===$pageSlug;?><a href="<?=htmlspecialchars($navHref,ENT_QUOTES,'UTF-8')?>"<?=$navActive?' class="is-current" aria-current="page"':''?>><?=htmlspecialchars($it['label']??'Menu',ENT_QUOTES,'UTF-8')?></a><?php endforeach;?></nav></details><?php endif;?><a class="ph-cta ph-cloud-login" href="/auth/login.php">☁️ Masuk Cloud Guru</a></header>
+<?php if($navbar['navbar_enabled']):?><details class="ph-menu-wrap"><summary class="ph-menu" aria-label="Buka menu"><span class="ph-menu-open">☰</span><span class="ph-menu-close">✕</span></summary><nav class="ph-nav nav-style-<?=htmlspecialchars($navbar['navbar_style'])?>"><?php foreach($navbar['navbar_items'] as $it):$navHref=(string)($it['url']??'#');$navQuery=[];parse_str((string)(parse_url($navHref,PHP_URL_QUERY)??''),$navQuery);$navActive=isset($navQuery['page'])&&strtolower((string)$navQuery['page'])===$pageSlug;?><a href="<?=htmlspecialchars($navHref,ENT_QUOTES,'UTF-8')?>"<?=$navActive?' class="is-current" aria-current="page"':''?>><?=htmlspecialchars($it['label']??'Menu',ENT_QUOTES,'UTF-8')?></a><?php endforeach;?></nav></details><?php endif;?><div class="ph-header-right"><button type="button" id="publicThemeToggle" class="ph-theme-btn" onclick="if(window.cgTogglePublicTheme)window.cgTogglePublicTheme()" title="Ganti Mode Cyber-Robotics / Terang"><span id="publicThemeIcon" aria-hidden="true"><?= $publicTheme === 'cyber' ? '☀️' : '⚡' ?></span><span class="ph-theme-text" id="publicThemeLabel"><?= $publicTheme === 'cyber' ? 'Terang' : 'Cyber' ?></span></button><a class="ph-cta ph-cloud-login" href="/auth/login.php">☁️ Masuk Cloud Guru</a></div></header>
 <main class="published-wrap">
 <?php if ($pageSlug !== 'home'): ?>
 <nav class="public-page-backhome" aria-label="Navigasi halaman">
@@ -552,6 +554,21 @@ body{margin:0;background:#f5f8fb}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initPublicMenu,{once:true});
   else initPublicMenu();
+  function syncPublicThemeBtn(){
+    var isCyber=document.documentElement.getAttribute('data-public-theme')==='cyber';
+    var ic=document.getElementById('publicThemeIcon');
+    var lb=document.getElementById('publicThemeLabel');
+    if(ic) ic.textContent=isCyber?'☀️':'⚡';
+    if(lb) lb.textContent=isCyber?'Terang':'Cyber';
+  }
+  window.cgTogglePublicTheme=function(){
+    var next=document.documentElement.getAttribute('data-public-theme')==='cyber'?'light':'cyber';
+    if(next==='cyber') document.documentElement.setAttribute('data-public-theme','cyber');
+    else document.documentElement.removeAttribute('data-public-theme');
+    try{localStorage.setItem('cgPublicTheme',next);}catch(e){}
+    syncPublicThemeBtn();
+  };
+  syncPublicThemeBtn();
 })();
 </script>
 </body></html>

@@ -37,10 +37,10 @@
   }
 
   var colorPresets = [
-    { name: 'Biru Sekolah (Default)', primary: '#155eef', header: '#ffffff', footer: '#102a43', footerText: '#ffffff' },
-    { name: 'Cyber Navy', primary: '#0284c7', header: '#091936', footer: '#060D1A', footerText: '#f8fafc' },
-    { name: 'Hijau Segar', primary: '#059669', header: '#ffffff', footer: '#064e3b', footerText: '#ffffff' },
-    { name: 'Merah Putih', primary: '#dc2626', header: '#ffffff', footer: '#450a0a', footerText: '#ffffff' }
+    { name: 'Cyber-Robotics Digital', theme: 'cyber', primary: '#00b4d8', header: '#071224', footer: '#040914', footerText: '#f8fafc' },
+    { name: 'Biru Sekolah (Cerah)', theme: 'light', primary: '#155eef', header: '#ffffff', footer: '#102a43', footerText: '#ffffff' },
+    { name: 'Hijau Segar', theme: 'light', primary: '#059669', header: '#ffffff', footer: '#064e3b', footerText: '#ffffff' },
+    { name: 'Merah Putih', theme: 'light', primary: '#dc2626', header: '#ffffff', footer: '#450a0a', footerText: '#ffffff' }
   ];
 
   var categories = [
@@ -117,6 +117,7 @@
       desc: 'Pilih kombinasi warna instan dengan 1 klik atau sesuaikan teks dan tautan bagian bawah website.',
       special: 'colorpresets',
       fields: [
+        { key: 'site_theme', label: 'Tema Tampilan Website Publik', type: 'select', options: [['cyber', '🤖 Cyber-Robotics Digital (Gelap Neon)'], ['light', '☀️ Mode Terang Sekolah']] },
         { key: 'primary_color', label: 'Warna Utama Tombol & Aksen', type: 'color' },
         { key: 'header_bg', label: 'Warna Latar Header Atas', type: 'color' },
         { key: 'footer_bg', label: 'Warna Latar Bawah (Footer)', type: 'color' },
@@ -532,6 +533,7 @@
       btn.appendChild(el('span', { class: 'cg-preset-dot', style: 'background:' + preset.primary }));
       btn.appendChild(document.createTextNode(preset.name));
       btn.addEventListener('click', function () {
+        values.site_theme = preset.theme || 'light';
         values.primary_color = preset.primary;
         values.header_bg = preset.header;
         values.footer_bg = preset.footer;

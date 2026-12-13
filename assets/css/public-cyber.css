@@ -1,0 +1,321 @@
+/* Cyber-Robotics Digital Theme for Public School Portal (sdnciburayut01.com) */
+
+.ph-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ph-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid #cbdcf2;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #102a43;
+  font: 700 12.5px/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+  z-index: 12003;
+  transition: all .18s ease;
+}
+.ph-theme-btn:hover {
+  border-color: #155eef;
+  background: #eff6ff;
+  color: #155eef;
+  transform: translateY(-1px);
+}
+@media (max-width: 760px) {
+  .ph-theme-btn {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .ph-header-right {
+    order: 2 !important;
+    margin-left: auto;
+  }
+  .ph-theme-btn .ph-theme-text {
+    display: none;
+  }
+}
+
+/* =========================================================
+   Active Cyber-Robotics Digital Mode
+   ========================================================= */
+html[data-public-theme="cyber"] {
+  color-scheme: dark;
+}
+
+html[data-public-theme="cyber"] body {
+  background-color: #060D1A !important;
+  background-image:
+    linear-gradient(rgba(0, 229, 255, .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, .04) 1px, transparent 1px),
+    radial-gradient(ellipse at 15% 0%, rgba(0, 229, 255, .14), transparent 45%),
+    radial-gradient(ellipse at 85% 90%, rgba(41, 121, 255, .16), transparent 45%),
+    linear-gradient(160deg, #060D1A 0%, #0B172A 100%) !important;
+  background-size: 42px 42px, 42px 42px, 100% 100%, 100% 100%, 100% 100% !important;
+  color: #F8FAFC !important;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+html[data-public-theme="cyber"] .published-wrap {
+  background: transparent !important;
+  color: #F8FAFC !important;
+}
+
+/* Header & Navigation */
+html[data-public-theme="cyber"] .published-header:not(.header-transparent) {
+  background: rgba(7, 17, 34, .88) !important;
+  border-bottom: 1px solid rgba(0, 229, 255, .3) !important;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .45) !important;
+}
+html[data-public-theme="cyber"] .ph-copy b {
+  font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+  color: #F8FAFC !important;
+  letter-spacing: .03em;
+}
+html[data-public-theme="cyber"] .ph-copy small {
+  color: #00E5FF !important;
+}
+html[data-public-theme="cyber"] .ph-nav {
+  background: rgba(15, 28, 48, .85) !important;
+  border: 1px solid rgba(0, 229, 255, .26) !important;
+  box-shadow: inset 0 1px rgba(0, 229, 255, .14), 0 8px 24px rgba(0, 0, 0, .3) !important;
+}
+html[data-public-theme="cyber"] .ph-nav a {
+  color: #CBD5E1 !important;
+}
+html[data-public-theme="cyber"] .ph-nav a:hover,
+html[data-public-theme="cyber"] .ph-nav a.is-current {
+  background: rgba(0, 229, 255, .18) !important;
+  border-color: rgba(0, 229, 255, .45) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 16px rgba(0, 229, 255, .18) !important;
+}
+html[data-public-theme="cyber"] .ph-menu {
+  background: rgba(15, 28, 48, .92) !important;
+  border: 1px solid rgba(0, 229, 255, .35) !important;
+  color: #00E5FF !important;
+}
+@media (max-width: 760px) {
+  html[data-public-theme="cyber"] .published-header .ph-menu-wrap > .ph-nav {
+    background: #0A172B !important;
+    border: 1px solid rgba(0, 229, 255, .35) !important;
+    color: #F8FAFC !important;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, .65) !important;
+  }
+  html[data-public-theme="cyber"] .published-header .ph-menu-wrap > .ph-nav a {
+    color: #E2E8F0 !important;
+  }
+  html[data-public-theme="cyber"] .published-header .ph-menu-wrap > .ph-nav a.is-current {
+    color: #00E5FF !important;
+  }
+}
+
+html[data-public-theme="cyber"] .ph-theme-btn {
+  background: rgba(15, 28, 48, .9) !important;
+  border: 1px solid rgba(0, 229, 255, .42) !important;
+  color: #00E5FF !important;
+}
+html[data-public-theme="cyber"] .ph-theme-btn:hover {
+  background: rgba(0, 229, 255, .16) !important;
+  color: #FFFFFF !important;
+}
+html[data-public-theme="cyber"] .ph-cloud-login {
+  background: linear-gradient(120deg, #00B4D8, #2979FF) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(0, 229, 255, .5) !important;
+  box-shadow: 0 8px 22px rgba(0, 229, 255, .24) !important;
+}
+
+/* Digital Hero */
+html[data-public-theme="cyber"] .published-wrap .digital-hero,
+html[data-public-theme="cyber"] .published-wrap .hero-block.builder-hero,
+html[data-public-theme="cyber"] .published-wrap .public-hero-fallback {
+  background: linear-gradient(125deg, #050D1C 0%, #091D3D 52%, #0D346B 100%) !important;
+  border-bottom: 1px solid rgba(0, 229, 255, .3) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-hero:after {
+  opacity: .42;
+  background-image:
+    linear-gradient(rgba(0, 229, 255, .22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, .22) 1px, transparent 1px) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-eyebrow,
+html[data-public-theme="cyber"] .published-wrap .hero-block .eyebrow {
+  background: rgba(0, 229, 255, .14) !important;
+  border-color: rgba(0, 229, 255, .45) !important;
+  color: #00E5FF !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-hero h1,
+html[data-public-theme="cyber"] .published-wrap .digital-hero h2,
+html[data-public-theme="cyber"] .published-wrap .hero-block h1 {
+  font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif !important;
+  text-shadow: 0 0 28px rgba(0, 229, 255, .24);
+}
+html[data-public-theme="cyber"] .published-wrap .digital-btn-main,
+html[data-public-theme="cyber"] .published-wrap .hero-btn-primary {
+  background: linear-gradient(120deg, #00E5FF, #2979FF) !important;
+  color: #041021 !important;
+  box-shadow: 0 10px 28px rgba(0, 229, 255, .32) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-btn-main span {
+  color: #041021 !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-btn-ghost,
+html[data-public-theme="cyber"] .published-wrap .hero-btn-secondary {
+  border-color: rgba(0, 229, 255, .42) !important;
+  background: rgba(15, 28, 48, .55) !important;
+  color: #F8FAFC !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-photo {
+  border: 1px solid rgba(0, 229, 255, .45) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .55), 0 0 36px rgba(0, 229, 255, .18) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .photo-label {
+  background: rgba(6, 13, 26, .82) !important;
+  border: 1px solid rgba(0, 229, 255, .32) !important;
+}
+
+/* Stats, Sections, Cards, Grids */
+html[data-public-theme="cyber"] .published-wrap .school-live-stat,
+html[data-public-theme="cyber"] .published-wrap .preview-stats > div,
+html[data-public-theme="cyber"] .published-wrap .preview-card,
+html[data-public-theme="cyber"] .published-wrap .home-gallery-section,
+html[data-public-theme="cyber"] .public-page-section,
+html[data-public-theme="cyber"] .public-news-card,
+html[data-public-theme="cyber"] .public-news-detail,
+html[data-public-theme="cyber"] .public-teacher-card,
+html[data-public-theme="cyber"] .agenda-public-card,
+html[data-public-theme="cyber"] .contact-row,
+html[data-public-theme="cyber"] .teachers-empty,
+html[data-public-theme="cyber"] .news-empty,
+html[data-public-theme="cyber"] .agenda-empty {
+  background: rgba(15, 28, 48, .82) !important;
+  border: 1px solid rgba(0, 229, 255, .26) !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .4), inset 0 1px rgba(0, 229, 255, .12) !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+html[data-public-theme="cyber"] .published-wrap .school-live-stat:hover,
+html[data-public-theme="cyber"] .published-wrap .preview-card:hover,
+html[data-public-theme="cyber"] .public-teacher-card:hover,
+html[data-public-theme="cyber"] .public-news-card:hover {
+  border-color: #00E5FF !important;
+  box-shadow: 0 18px 42px rgba(0, 229, 255, .14) !important;
+}
+
+html[data-public-theme="cyber"] .public-info-grid > div,
+html[data-public-theme="cyber"] .published-wrap .home-gallery-section .builder-gallery-item {
+  background: #0F1E36 !important;
+  border: 1px solid rgba(0, 229, 255, .24) !important;
+}
+
+html[data-public-theme="cyber"] .published-wrap .school-live-icon,
+html[data-public-theme="cyber"] .published-wrap .preview-card > span {
+  background: rgba(0, 229, 255, .14) !important;
+  border: 1px solid rgba(0, 229, 255, .3);
+}
+
+html[data-public-theme="cyber"] .published-wrap .school-live-stats-head h2,
+html[data-public-theme="cyber"] .published-wrap .preview-section h2,
+html[data-public-theme="cyber"] .published-wrap .preview-card h3,
+html[data-public-theme="cyber"] .public-page-section h1,
+html[data-public-theme="cyber"] .public-page-section h2,
+html[data-public-theme="cyber"] .public-teacher-body h3,
+html[data-public-theme="cyber"] .public-news-body h3,
+html[data-public-theme="cyber"] .public-news-detail h1,
+html[data-public-theme="cyber"] .agenda-public-card h3,
+html[data-public-theme="cyber"] .contact-row b,
+html[data-public-theme="cyber"] .contact-map-empty b {
+  color: #F8FAFC !important;
+}
+html[data-public-theme="cyber"] .public-page-section h1,
+html[data-public-theme="cyber"] .published-wrap .school-live-stats-head h2,
+html[data-public-theme="cyber"] .published-wrap .school-live-stat strong,
+html[data-public-theme="cyber"] .published-wrap .preview-stats b {
+  font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif !important;
+}
+
+html[data-public-theme="cyber"] .published-wrap .school-live-stat strong,
+html[data-public-theme="cyber"] .published-wrap .preview-stats b,
+html[data-public-theme="cyber"] .published-wrap .eyebrow,
+html[data-public-theme="cyber"] .teacher-position,
+html[data-public-theme="cyber"] .public-news-body small,
+html[data-public-theme="cyber"] .public-news-body a,
+html[data-public-theme="cyber"] .public-news-detail > a,
+html[data-public-theme="cyber"] .public-info-grid b {
+  color: #00E5FF !important;
+}
+
+html[data-public-theme="cyber"] .published-wrap .school-live-stats-head p,
+html[data-public-theme="cyber"] .published-wrap .school-live-stat small,
+html[data-public-theme="cyber"] .published-wrap .preview-stats small,
+html[data-public-theme="cyber"] .published-wrap .preview-section p,
+html[data-public-theme="cyber"] .published-wrap .preview-card p,
+html[data-public-theme="cyber"] .public-page-section > p,
+html[data-public-theme="cyber"] .public-info-grid span,
+html[data-public-theme="cyber"] .public-teacher-body p,
+html[data-public-theme="cyber"] .teacher-meta,
+html[data-public-theme="cyber"] .public-news-body p,
+html[data-public-theme="cyber"] .news-content,
+html[data-public-theme="cyber"] .agenda-public-meta,
+html[data-public-theme="cyber"] .agenda-public-card p,
+html[data-public-theme="cyber"] .contact-row small,
+html[data-public-theme="cyber"] .custom-page-body,
+html[data-public-theme="cyber"] .published-wrap .home-gallery-section .builder-gallery-item figcaption {
+  color: #CBD5E1 !important;
+}
+
+html[data-public-theme="cyber"] .agenda-public-date,
+html[data-public-theme="cyber"] .contact-social a {
+  background: rgba(0, 229, 255, .14) !important;
+  color: #00E5FF !important;
+  border: 1px solid rgba(0, 229, 255, .32) !important;
+}
+
+html[data-public-theme="cyber"] .teacher-avatar {
+  background: linear-gradient(135deg, #0D1E38, #14325C) !important;
+}
+
+html[data-public-theme="cyber"] .public-page-backhome a {
+  background: #0F1E36 !important;
+  border-color: rgba(0, 229, 255, .38) !important;
+  color: #00E5FF !important;
+}
+html[data-public-theme="cyber"] .public-page-backhome a:hover {
+  background: rgba(0, 229, 255, .14) !important;
+  color: #FFFFFF !important;
+}
+
+/* Preserve readable light cards saved inside Visual Builder */
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card {
+  background: rgba(255, 255, 255, .94) !important;
+}
+
+html[data-public-theme="cyber"] .published-footer {
+  background: linear-gradient(180deg, #071122 0%, #040914 100%) !important;
+  border-top: 1px solid rgba(0, 229, 255, .28) !important;
+  color: #E2E8F0 !important;
+}
+
+@media print {
+  html[data-public-theme="cyber"],
+  html[data-public-theme="cyber"] body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .ph-theme-btn {
+    display: none !important;
+  }
+}

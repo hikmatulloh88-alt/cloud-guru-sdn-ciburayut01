@@ -34,6 +34,7 @@ function cgvs_allowed_settings(): array {
     return [
         'site_name' => 'SDN CIBURAYUT 01',
         'tagline' => 'Portal Informasi Sekolah',
+        'site_theme' => 'cyber',
         'logo_url' => '',
         'favicon_url' => '',
         'primary_color' => '#155eef',
@@ -217,6 +218,7 @@ foreach ($incoming as $key => $value) {
     if ($key === 'navbar_style' && !in_array($value, ['glass','solid','minimal','transparent'], true)) $value = 'glass';
     if ($key === 'header_align' && !in_array($value, ['between','left','center','right'], true)) $value = 'between';
     if ($key === 'footer_layout' && !in_array($value, ['2','3','4'], true)) $value = '3';
+    if ($key === 'site_theme' && !in_array($value, ['light','cyber'], true)) $value = 'cyber';
     if ($key === 'seo_robots' && !in_array($value, ['index,follow','noindex,follow','index,nofollow','noindex,nofollow'], true)) $value = 'index,follow';
     if (in_array($key, ['site_name','tagline','hero_eyebrow','hero_title','hero_subtitle','hero_button_text','hero_button2_text','navbar_cta_text','footer_text','seo_title','seo_description','seo_keywords','seo_author'], true) && mb_strlen($value, 'UTF-8') > 500) {
         cgvs_json(400, ['ok'=>false,'message'=>'Teks terlalu panjang: ' . $key]);
