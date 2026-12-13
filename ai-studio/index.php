@@ -17,7 +17,7 @@ $csrfToken = cloudguru_csrf_token();
 <link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
 <script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
-<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">
 <style>
 :root{
   color-scheme:light;

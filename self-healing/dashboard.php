@@ -77,7 +77,7 @@ $status = $fatal > 0 ? 'attention' : 'healthy';
 <title>Cloud Guru — Kesehatan Sistem</title>
 <link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
 <script src="/assets/js/cg-theme.js?v=1"></script>
-<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f7fb}
 *{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px}

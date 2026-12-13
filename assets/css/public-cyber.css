@@ -207,15 +207,16 @@ html[data-public-theme="cyber"] .published-wrap .school-live-stat,
 html[data-public-theme="cyber"] .published-wrap .preview-stats > div,
 html[data-public-theme="cyber"] .published-wrap .preview-card,
 html[data-public-theme="cyber"] .published-wrap .home-gallery-section,
-html[data-public-theme="cyber"] .public-page-section,
-html[data-public-theme="cyber"] .public-news-card,
-html[data-public-theme="cyber"] .public-news-detail,
-html[data-public-theme="cyber"] .public-teacher-card,
-html[data-public-theme="cyber"] .agenda-public-card,
-html[data-public-theme="cyber"] .contact-row,
-html[data-public-theme="cyber"] .teachers-empty,
-html[data-public-theme="cyber"] .news-empty,
-html[data-public-theme="cyber"] .agenda-empty {
+html[data-public-theme="cyber"] .published-wrap .public-page-section,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-columns > div,
+html[data-public-theme="cyber"] .published-wrap .public-news-card,
+html[data-public-theme="cyber"] .published-wrap .public-news-detail,
+html[data-public-theme="cyber"] .published-wrap .public-teacher-card,
+html[data-public-theme="cyber"] .published-wrap .agenda-public-card,
+html[data-public-theme="cyber"] .published-wrap .contact-row,
+html[data-public-theme="cyber"] .published-wrap .teachers-empty,
+html[data-public-theme="cyber"] .published-wrap .news-empty,
+html[data-public-theme="cyber"] .published-wrap .agenda-empty {
   background: linear-gradient(155deg, rgba(18, 36, 66, .66), rgba(10, 21, 40, .74)) !important;
   border: 1px solid rgba(0, 229, 255, .28) !important;
   border-top-color: rgba(0, 229, 255, .44) !important;
@@ -224,17 +225,20 @@ html[data-public-theme="cyber"] .agenda-empty {
   -webkit-backdrop-filter: saturate(175%) blur(18px) !important;
   backdrop-filter: saturate(175%) blur(18px) !important;
 }
+html[data-public-theme="cyber"] .published-wrap .cg-visual-columns > div {
+  padding: 24px;
+  border-radius: 18px;
+}
 
 html[data-public-theme="cyber"] .published-wrap .school-live-stat:hover,
 html[data-public-theme="cyber"] .published-wrap .preview-card:hover,
-html[data-public-theme="cyber"] .public-teacher-card:hover,
-html[data-public-theme="cyber"] .public-news-card:hover {
+html[data-public-theme="cyber"] .published-wrap .public-teacher-card:hover,
+html[data-public-theme="cyber"] .published-wrap .public-news-card:hover {
   border-color: #00E5FF !important;
   background: linear-gradient(155deg, rgba(22, 46, 84, .76), rgba(12, 26, 48, .82)) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 20px 46px rgba(0, 229, 255, .18) !important;
 }
 
-html[data-public-theme="cyber"] .public-info-grid > div,
 html[data-public-theme="cyber"] .published-wrap .home-gallery-section .builder-gallery-item {
   background: #0F1E36 !important;
   border: 1px solid rgba(0, 229, 255, .24) !important;
@@ -247,19 +251,34 @@ html[data-public-theme="cyber"] .published-wrap .preview-card > span {
 }
 
 html[data-public-theme="cyber"] .published-wrap .school-live-stats-head h2,
+html[data-public-theme="cyber"] .published-wrap .preview-section h1,
 html[data-public-theme="cyber"] .published-wrap .preview-section h2,
+html[data-public-theme="cyber"] .published-wrap .preview-section h3,
 html[data-public-theme="cyber"] .published-wrap .preview-card h3,
-html[data-public-theme="cyber"] .public-page-section h1,
-html[data-public-theme="cyber"] .public-page-section h2,
-html[data-public-theme="cyber"] .public-teacher-body h3,
-html[data-public-theme="cyber"] .public-news-body h3,
-html[data-public-theme="cyber"] .public-news-detail h1,
-html[data-public-theme="cyber"] .agenda-public-card h3,
-html[data-public-theme="cyber"] .contact-row b,
-html[data-public-theme="cyber"] .contact-map-empty b {
+html[data-public-theme="cyber"] .published-wrap .public-page-section h1,
+html[data-public-theme="cyber"] .published-wrap .public-page-section h2,
+html[data-public-theme="cyber"] .published-wrap .public-page-section h3,
+html[data-public-theme="cyber"] .published-wrap .public-page-section h4,
+html[data-public-theme="cyber"] .published-wrap .public-page-section h5,
+html[data-public-theme="cyber"] .published-wrap .public-page-section h6,
+html[data-public-theme="cyber"] .published-wrap .public-page-section strong,
+html[data-public-theme="cyber"] .published-wrap .public-page-section b,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section h1,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section h2,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section h3,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section strong,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section b,
+html[data-public-theme="cyber"] .published-wrap .public-teacher-body h3,
+html[data-public-theme="cyber"] .published-wrap .public-news-body h3,
+html[data-public-theme="cyber"] .published-wrap .public-news-detail h1,
+html[data-public-theme="cyber"] .published-wrap .public-news-detail h2,
+html[data-public-theme="cyber"] .published-wrap .public-news-detail h3,
+html[data-public-theme="cyber"] .published-wrap .agenda-public-card h3,
+html[data-public-theme="cyber"] .published-wrap .contact-row b,
+html[data-public-theme="cyber"] .published-wrap .contact-map-empty b {
   color: #F8FAFC !important;
 }
-html[data-public-theme="cyber"] .public-page-section h1,
+html[data-public-theme="cyber"] .published-wrap .public-page-section h1,
 html[data-public-theme="cyber"] .published-wrap .school-live-stats-head h2,
 html[data-public-theme="cyber"] .published-wrap .school-live-stat strong,
 html[data-public-theme="cyber"] .published-wrap .preview-stats b {
@@ -269,11 +288,14 @@ html[data-public-theme="cyber"] .published-wrap .preview-stats b {
 html[data-public-theme="cyber"] .published-wrap .school-live-stat strong,
 html[data-public-theme="cyber"] .published-wrap .preview-stats b,
 html[data-public-theme="cyber"] .published-wrap .eyebrow,
-html[data-public-theme="cyber"] .teacher-position,
-html[data-public-theme="cyber"] .public-news-body small,
-html[data-public-theme="cyber"] .public-news-body a,
-html[data-public-theme="cyber"] .public-news-detail > a,
-html[data-public-theme="cyber"] .public-info-grid b {
+html[data-public-theme="cyber"] .published-wrap .teacher-position,
+html[data-public-theme="cyber"] .published-wrap .public-news-body small,
+html[data-public-theme="cyber"] .published-wrap .public-news-detail > small,
+html[data-public-theme="cyber"] .published-wrap .public-news-body a,
+html[data-public-theme="cyber"] .published-wrap .public-news-detail > a,
+html[data-public-theme="cyber"] .published-wrap .public-page-section a:not(.digital-btn):not(.hero-btn-primary):not(.hero-btn-secondary):not([style*="background"]),
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section a:not(.digital-btn):not(.hero-btn-primary):not(.hero-btn-secondary):not([style*="background"]),
+html[data-public-theme="cyber"] .published-wrap .public-news-detail .news-content a:not([style*="background"]) {
   color: #00E5FF !important;
 }
 
@@ -281,45 +303,157 @@ html[data-public-theme="cyber"] .published-wrap .school-live-stats-head p,
 html[data-public-theme="cyber"] .published-wrap .school-live-stat small,
 html[data-public-theme="cyber"] .published-wrap .preview-stats small,
 html[data-public-theme="cyber"] .published-wrap .preview-section p,
+html[data-public-theme="cyber"] .published-wrap .preview-section li,
 html[data-public-theme="cyber"] .published-wrap .preview-card p,
-html[data-public-theme="cyber"] .public-page-section > p,
-html[data-public-theme="cyber"] .public-info-grid span,
-html[data-public-theme="cyber"] .public-teacher-body p,
-html[data-public-theme="cyber"] .teacher-meta,
-html[data-public-theme="cyber"] .public-news-body p,
-html[data-public-theme="cyber"] .news-content,
-html[data-public-theme="cyber"] .agenda-public-meta,
-html[data-public-theme="cyber"] .agenda-public-card p,
-html[data-public-theme="cyber"] .contact-row small,
-html[data-public-theme="cyber"] .custom-page-body,
+html[data-public-theme="cyber"] .published-wrap .public-page-section p,
+html[data-public-theme="cyber"] .published-wrap .public-page-section li,
+html[data-public-theme="cyber"] .published-wrap .public-page-section dt,
+html[data-public-theme="cyber"] .published-wrap .public-page-section dd,
+html[data-public-theme="cyber"] .published-wrap .public-page-section blockquote,
+html[data-public-theme="cyber"] .published-wrap .public-page-section figcaption,
+html[data-public-theme="cyber"] .published-wrap .public-page-section small,
+html[data-public-theme="cyber"] .published-wrap .public-page-content,
+html[data-public-theme="cyber"] .published-wrap .public-page-content p,
+html[data-public-theme="cyber"] .published-wrap .public-page-content li,
+html[data-public-theme="cyber"] .published-wrap .public-page-content div,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section p,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section li,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section figcaption,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section small,
+html[data-public-theme="cyber"] .published-wrap .public-teacher-body p,
+html[data-public-theme="cyber"] .published-wrap .teacher-meta,
+html[data-public-theme="cyber"] .published-wrap .public-news-body p,
+html[data-public-theme="cyber"] .published-wrap .news-content,
+html[data-public-theme="cyber"] .published-wrap .news-content p,
+html[data-public-theme="cyber"] .published-wrap .news-content li,
+html[data-public-theme="cyber"] .published-wrap .agenda-public-meta,
+html[data-public-theme="cyber"] .published-wrap .agenda-public-card p,
+html[data-public-theme="cyber"] .published-wrap .contact-row small,
+html[data-public-theme="cyber"] .published-wrap .contact-map-empty small,
+html[data-public-theme="cyber"] .published-wrap .custom-page-body,
 html[data-public-theme="cyber"] .published-wrap .home-gallery-section .builder-gallery-item figcaption {
-  color: #CBD5E1 !important;
+  color: #E2E8F0 !important;
 }
 
-html[data-public-theme="cyber"] .agenda-public-date,
-html[data-public-theme="cyber"] .contact-social a {
+html[data-public-theme="cyber"] .published-wrap .public-page-section table,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section table {
+  border-collapse: collapse;
+  background: rgba(11, 24, 46, .78) !important;
+  color: #E2E8F0 !important;
+}
+html[data-public-theme="cyber"] .published-wrap .public-page-section th,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section th {
+  background: rgba(19, 40, 74, .9) !important;
+  color: #00E5FF !important;
+  border: 1px solid rgba(0, 229, 255, .28) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .public-page-section td,
+html[data-public-theme="cyber"] .published-wrap .cg-visual-section td {
+  background: rgba(11, 24, 46, .72) !important;
+  color: #E2E8F0 !important;
+  border: 1px solid rgba(0, 229, 255, .2) !important;
+}
+
+html[data-public-theme="cyber"] .published-wrap .contact-map.contact-map-empty {
+  background: linear-gradient(155deg, rgba(18, 36, 66, .66), rgba(10, 21, 40, .74)) !important;
+  border: 1px solid rgba(0, 229, 255, .28) !important;
+  color: #E2E8F0 !important;
+}
+
+html[data-public-theme="cyber"] .published-wrap .agenda-public-date,
+html[data-public-theme="cyber"] .published-wrap .contact-social a {
   background: rgba(0, 229, 255, .14) !important;
   color: #00E5FF !important;
   border: 1px solid rgba(0, 229, 255, .32) !important;
 }
 
-html[data-public-theme="cyber"] .teacher-avatar {
+html[data-public-theme="cyber"] .published-wrap .teacher-avatar {
   background: linear-gradient(135deg, #0D1E38, #14325C) !important;
 }
 
 html[data-public-theme="cyber"] .public-page-backhome a {
-  background: #0F1E36 !important;
+  background: rgba(15, 30, 54, .88) !important;
   border-color: rgba(0, 229, 255, .38) !important;
   color: #00E5FF !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 html[data-public-theme="cyber"] .public-page-backhome a:hover {
-  background: rgba(0, 229, 255, .14) !important;
+  background: rgba(0, 229, 255, .16) !important;
   color: #FFFFFF !important;
 }
 
-/* Preserve readable light cards saved inside Visual Builder */
+/* Bright photo background sections with explicit white veil keep crisp dark text */
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark h1,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark h2,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark h3,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark h4,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark h5,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark h6,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark p,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark li,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark span,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark b,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark strong,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark figcaption,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark small,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark a:not(.digital-btn):not(.hero-btn-primary):not(.hero-btn-secondary):not([style*="background"]) {
+  color: #0F172A !important;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, .35) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark .eyebrow {
+  color: #0F4C9C !important;
+}
+
+/* Info / Fact cards & inner cards inside photo sections MUST use dark Cyber glass + bright text (beats overrides.css :has() & preserve-card rules) */
+html[data-public-theme="cyber"] .published-wrap .public-info-grid > div,
+html[data-public-theme="cyber"] .published-wrap [class*="info-grid"] > div,
+html[data-public-theme="cyber"] .published-wrap [class*="fact-grid"] > div,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-light :is(div, article, aside, li):has(> b):has(> span),
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark :is(div, article, aside, li):has(> b):has(> span),
 html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card {
-  background: rgba(255, 255, 255, .94) !important;
+  background: linear-gradient(155deg, rgba(11, 24, 46, .86), rgba(8, 18, 36, .92)) !important;
+  border: 1px solid rgba(0, 229, 255, .34) !important;
+  color: #F1F5F9 !important;
+  text-shadow: none !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .12), 0 8px 24px rgba(0, 0, 0, .28) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(12px) !important;
+  backdrop-filter: saturate(160%) blur(12px) !important;
+}
+html[data-public-theme="cyber"] .published-wrap .public-info-grid > div *,
+html[data-public-theme="cyber"] .published-wrap [class*="info-grid"] > div *,
+html[data-public-theme="cyber"] .published-wrap [class*="fact-grid"] > div *,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-light :is(div, article, aside, li):has(> b):has(> span) *,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark :is(div, article, aside, li):has(> b):has(> span) *,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card * {
+  color: #E2E8F0 !important;
+  text-shadow: none !important;
+}
+html[data-public-theme="cyber"] .published-wrap .public-info-grid b,
+html[data-public-theme="cyber"] .published-wrap .public-info-grid strong,
+html[data-public-theme="cyber"] .published-wrap [class*="info-grid"] b,
+html[data-public-theme="cyber"] .published-wrap [class*="info-grid"] strong,
+html[data-public-theme="cyber"] .published-wrap [class*="fact-grid"] b,
+html[data-public-theme="cyber"] .published-wrap [class*="fact-grid"] strong,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-light :is(div, article, aside, li):has(> b):has(> span) b,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-light :is(div, article, aside, li):has(> b):has(> span) strong,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark :is(div, article, aside, li):has(> b):has(> span) b,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark :is(div, article, aside, li):has(> b):has(> span) strong,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card b,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card strong,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card label {
+  color: #00E5FF !important;
+}
+html[data-public-theme="cyber"] .published-wrap .public-info-grid span,
+html[data-public-theme="cyber"] .published-wrap [class*="info-grid"] span,
+html[data-public-theme="cyber"] .published-wrap [class*="fact-grid"] span,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-light :is(div, article, aside, li):has(> b):has(> span) span,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg.cg-vb-contrast-dark :is(div, article, aside, li):has(> b):has(> span) span,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card span,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card p,
+html[data-public-theme="cyber"] .published-wrap .cg-vb-photo-bg .cg-vb-contrast-preserve-card small {
+  color: #F1F5F9 !important;
 }
 
 html[data-public-theme="cyber"] .published-footer {
@@ -327,12 +461,26 @@ html[data-public-theme="cyber"] .published-footer {
   border-top: 1px solid rgba(0, 229, 255, .28) !important;
   color: #E2E8F0 !important;
 }
+html[data-public-theme="cyber"] .published-footer b {
+  color: #F8FAFC !important;
+}
+html[data-public-theme="cyber"] .published-footer a,
+html[data-public-theme="cyber"] .published-footer span,
+html[data-public-theme="cyber"] .published-footer .footer-copy {
+  color: #CBD5E1 !important;
+}
 
 @media print {
   html[data-public-theme="cyber"],
-  html[data-public-theme="cyber"] body {
+  html[data-public-theme="cyber"] body,
+  html[data-public-theme="cyber"] .published-wrap,
+  html[data-public-theme="cyber"] .published-wrap .public-page-section,
+  html[data-public-theme="cyber"] .published-wrap .public-page-section *,
+  html[data-public-theme="cyber"] .published-wrap .public-info-grid > div,
+  html[data-public-theme="cyber"] .published-wrap .public-info-grid > div * {
     background: #FFFFFF !important;
     color: #000000 !important;
+    text-shadow: none !important;
   }
   .ph-theme-btn {
     display: none !important;

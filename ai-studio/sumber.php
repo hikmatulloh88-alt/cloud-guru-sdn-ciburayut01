@@ -348,7 +348,7 @@ function ukuranFormat(int $bytes): string
 <link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
 <script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
-<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f0f5fc;color:#0f172a;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
@@ -356,6 +356,7 @@ body{margin:0;background:#f0f5fc;color:#0f172a;font-family:'Plus Jakarta Sans',s
 .shell{max-width:920px;margin:0 auto}
 .card{border:1px solid rgba(255,255,255,.9);border-radius:20px;padding:24px;background:rgba(255,255,255,.88);box-shadow:0 12px 30px rgba(15,35,68,.06);margin-bottom:20px}
 h2{margin:0 0 10px;font-size:20px;font-weight:800;color:#0f172a}
+.hint{color:#64748b;font-size:13.5px;margin:0}
 .label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin-top:14px;margin-bottom:6px}
 input,select,textarea{width:100%;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;padding:10px 13px;font:inherit;font-size:13.5px}
 textarea{min-height:120px;resize:vertical}
@@ -388,7 +389,7 @@ tr:nth-child(even){background:#f8fafc}
 
 <div class="card">
   <h2>📚 Upload Buku Sumber RPP</h2>
-  <p class="hint" style="color:#64748b;font-size:13.5px;margin:0">Unggah buku paket, modul, atau referensi (PDF / Word / TXT). Disarankan format <strong>.docx</strong> atau <strong>.txt</strong>, atau salin ringkasan materi ke kolom tambahan di bawah.</p>
+  <p class="hint">Unggah buku paket, modul, atau referensi (PDF / Word / TXT). Disarankan format <strong>.docx</strong> atau <strong>.txt</strong>, atau salin ringkasan materi ke kolom tambahan di bawah.</p>
   <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="action_upload" value="1">
@@ -403,9 +404,9 @@ tr:nth-child(even){background:#f8fafc}
 <?php if ($driveReady): ?>
 <div class="card">
   <h2>☁️ Impor dari Google Drive Anda</h2>
-  <p class="hint" style="color:#64748b;font-size:13.5px;margin:0">Pilih dokumen PDF, Word, Google Docs, atau TXT yang sudah tersimpan di Google Drive sekolah tanpa perlu unggah ulang.</p>
+  <p class="hint">Pilih dokumen PDF, Word, Google Docs, atau TXT yang sudah tersimpan di Google Drive sekolah tanpa perlu unggah ulang.</p>
   <?php if (!$driveFiles): ?>
-    <p class="hint" style="margin-top:12px">Belum ada file dokumen (.pdf/.docx/.txt/Google Docs) di folder Drive Anda. Anda bisa mengunggahnya melalui menu <a href="/storage/index.php" class="field-link" style="color:#1d4ed8">Penyimpanan Saya</a>.</p>
+    <p class="hint" style="margin-top:12px">Belum ada file dokumen (.pdf/.docx/.txt/Google Docs) di folder Drive Anda. Anda bisa mengunggahnya melalui menu <a href="/storage/index.php" class="field-link">Penyimpanan Saya</a>.</p>
   <?php else: ?>
     <form method="POST">
       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -430,7 +431,7 @@ tr:nth-child(even){background:#f8fafc}
 <div class="card">
   <h2>Daftar Sumber Belajar</h2>
   <?php if (!$daftar): ?>
-    <p style="color:#64748b;margin:0">Belum ada file sumber yang diunggah.</p>
+    <p class="hint">Belum ada file sumber yang diunggah.</p>
   <?php else: ?>
     <div class="table-wrap">
       <table>
