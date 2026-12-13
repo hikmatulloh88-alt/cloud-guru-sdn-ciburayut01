@@ -446,15 +446,21 @@ $config = [
 :root{--blue:#155eef;--ink:#192537;--muted:#63748b;--line:#dce4ef;--bg:#eef3f9;--panel:#fff;--green:#16803d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 13px;font-weight:750;cursor:pointer;background:#eef3fa;color:#25364c}button:hover{filter:brightness(.97)}button:disabled{opacity:.55;cursor:wait}
-.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:11px 16px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 3px 12px #13284b08}
-.brand{font-size:15px;font-weight:850;white-space:nowrap}.brand small{display:block;font-size:11px;color:var(--muted);font-weight:500}
-.page-select{max-width:260px;min-width:180px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
-.top-spacer{flex:1}.btn-primary{background:var(--blue);color:#fff}.btn-green{background:#138044;color:#fff}.btn-outline{border:1px solid var(--line);background:#fff}.btn-danger{background:#fff0ef;color:#b42318}.status{font-size:12px;color:var(--muted);min-width:110px}.status[data-kind=error]{color:#b42318}.status[data-kind=success]{color:#137333}
-.workspace{display:grid;grid-template-columns:202px minmax(320px,1fr) 235px;gap:12px;padding:12px;min-height:calc(100vh - 64px)}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 3px 12px #13284b08}
+.brand{font-size:15px;font-weight:850;white-space:nowrap;margin-right:4px}.brand small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.page-select{max-width:210px;min-width:140px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:700}
+.top-spacer{flex:1}.btn-primary{background:var(--blue);color:#fff}.btn-green{background:#138044;color:#fff}.btn-outline{border:1px solid var(--line);background:#fff;color:#1e293b;text-decoration:none}.btn-danger{background:#fff0ef;color:#b42318}.status{font-size:12px;color:var(--muted);min-width:90px}.status[data-kind=error]{color:#b42318}.status[data-kind=success]{color:#137333}
+.top-pill{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid #dbe4f0;border-radius:9px;background:#f8fafc;color:#1e293b;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}.top-pill:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.workspace{display:grid;grid-template-columns:218px minmax(320px,1fr) 252px;gap:12px;padding:12px;min-height:calc(100vh - 64px)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 4px 18px #13284b05;min-width:0}
-.panel-title{font-size:12px;letter-spacing:.3px;text-transform:uppercase;font-weight:850;color:#60718a;padding:15px 15px 10px}
-.insert-list{display:grid;gap:7px;padding:0 11px 12px}.insert-button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:1px solid #e6ebf3;background:#fff;font-weight:650}.insert-button .ico{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#eff5ff;font-size:16px}
-.left-tip{margin:5px 11px 12px;padding:10px;border-radius:9px;background:#f4f8ff;color:#62748e;font-size:11px}
+.panel-title{font-size:11.5px;letter-spacing:.35px;text-transform:uppercase;font-weight:850;color:#60718a;padding:14px 14px 8px}
+.insert-list{display:grid;gap:6px;padding:0 11px 12px}.insert-button,.quick-setting-btn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 10px;border:1px solid #e6ebf3;background:#fff;font-size:12.5px;font-weight:700;border-radius:10px;color:#1e293b;cursor:pointer}.insert-button:hover,.quick-setting-btn:hover{border-color:#93c5fd;background:#f8fbff}.insert-button .ico{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#eff5ff;font-size:14px;flex:none}
+.quick-setting-btn{background:#f8fafc;border-color:#dbe4f0;color:#0f4c9c}.quick-setting-btn:hover{background:#eff6ff;border-color:#60a5fa}
+.left-tip{margin:4px 11px 12px;padding:10px;border-radius:10px;background:#f4f8ff;color:#475569;font-size:11.5px;line-height:1.5}
+.hero-quick-box{margin-bottom:12px;padding:12px;border-radius:12px;background:linear-gradient(135deg,#eff6ff,#f0f9ff);border:1px solid #bfdbfe}
+.hero-quick-box strong{display:block;font-size:12.5px;color:#1e3a8a;margin-bottom:4px}
+.hero-quick-box p{margin:0 0 9px;font-size:11.5px;color:#475569;line-height:1.45}
+.hero-quick-box button{width:100%;background:#155eef;color:#fff;font-size:12px;padding:9px 10px}
 .canvas-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
 .canvas-head b{margin-right:auto;font-size:13px}.device-button{padding:7px 10px;font-size:12px}.device-button.active{background:#e4efff;color:#1254ca}
 .canvas-wrap{padding:14px;background:#e8edf5;min-height:calc(100vh - 126px);overflow:auto;display:flex;align-items:flex-start;justify-content:center}
@@ -473,7 +479,7 @@ button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 
 .cgv-newpage-help{font-size:11px;line-height:1.5;color:#77859a;margin:0}.cgv-newpage-error{padding:0 22px;color:#b42318;font-size:12px;min-height:5px}.cgv-newpage-actions{display:flex;justify-content:flex-end;gap:9px;padding:16px 22px 20px}
 .canvas-hint{font-size:11px;color:#718098;margin-left:4px;line-height:1.35}
 .canvas-head{gap:10px}
-@media(max-width:1250px){.topbar{flex-wrap:wrap;gap:8px;padding:9px 11px}.brand{flex:1}.page-select{max-width:none;min-width:140px}.top-spacer{display:none}.status{flex:1}.topbar #viewPublic{display:none}.topbar button{padding:9px 11px}}
+@media(max-width:1250px){.topbar{flex-wrap:wrap;gap:7px;padding:9px 11px}.top-spacer{display:none}.topbar button,.topbar .top-pill{padding:8px 10px;font-size:12px}}
 @media(max-width:700px){.cgv-newpage-overlay{padding:8px}.cgv-newpage-header,.cgv-newpage-fields{padding-left:16px;padding-right:16px}.cgv-newpage-actions{padding:12px 16px 16px}.cgv-newpage-slug span{font-size:10px;padding:13px 6px}.canvas-hint{display:none}}
 
 #imageFile{display:none}.bottom-status{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:9px 14px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
@@ -485,61 +491,84 @@ button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 
 </head>
 <body class="cgv-editor">
 <header class="topbar">
-  <a class="btn-outline" href="/dashboard/index.php" style="text-decoration:none;padding:9px 12px;border-radius:9px;font-weight:750;color:#24364c;white-space:nowrap">← Dashboard</a>
-  <div class="brand">🧱 Editor Visual <small>Cloud Guru · SDN Ciburayut 01</small></div>
+  <a class="top-pill" href="/dashboard/index.php">← Dashboard</a>
+  <div class="brand">🧱 Editor Website <small>SDN Ciburayut 01</small></div>
   <select id="pageSelect" class="page-select" aria-label="Pilih halaman"></select>
-  <button id="newPageButton" class="btn-outline">＋ Halaman Baru</button>
+  <button id="newPageButton" class="top-pill" type="button">＋ Halaman</button>
+  <button id="websiteSettingsButton" class="top-pill" type="button">⚙️ Pengaturan Web</button>
+  <a class="top-pill" href="/builder/news.php">📰 Berita</a>
+  <a class="top-pill" href="/builder/agenda.php">📅 Agenda</a>
   <div class="top-spacer"></div>
-  <span id="status" class="status" aria-live="polite">Memuat halaman…</span>
-  <button id="saveDraftButton" class="btn-primary">💾 Simpan Draft</button>
-  <button id="publishButton" class="btn-green">🚀 Publikasikan</button>
-  <a id="viewPublic" class="btn-outline" href="<?=cgvb_e($config['publishedUrl'])?>" target="_blank" rel="noopener" style="text-decoration:none;padding:10px 12px;border-radius:9px;font-weight:750;color:#24364c">↗ Lihat Publik</a>
-  <button id="websiteSettingsButton" class="btn-outline" type="button">⚙ Semua Pengaturan</button>
+  <span id="status" class="status" aria-live="polite">Memuat…</span>
+  <button id="undoButton" class="btn-outline" type="button" disabled title="Batalkan perubahan terakhir">↩ Undo</button>
+  <button id="saveDraftButton" class="btn-outline" type="button">💾 Draft</button>
+  <button id="publishButton" class="btn-green" type="button">🚀 Publikasikan</button>
+  <a id="viewPublic" class="top-pill" href="<?=cgvb_e($config['publishedUrl'])?>" target="_blank" rel="noopener">↗ Lihat Web</a>
 </header>
 <main class="workspace">
   <aside class="panel left-panel">
-    <div class="panel-title">Tambah bagian</div>
+    <div class="panel-title">⚡ Pengaturan Cepat</div>
+    <div class="insert-list" style="padding-bottom:6px">
+      <button type="button" class="quick-setting-btn" data-open-settings="beranda">✨ Banner Beranda</button>
+      <button type="button" class="quick-setting-btn" data-open-settings="identitas">🏫 Nama &amp; Logo</button>
+      <button type="button" class="quick-setting-btn" data-open-settings="navigasi">🧭 Menu Navigasi</button>
+      <button type="button" class="quick-setting-btn" data-open-settings="tema">🎨 Warna &amp; Footer</button>
+    </div>
+    <div class="panel-title" style="border-top:1px solid #eef2f6">＋ Tambah Isi Halaman</div>
     <div class="insert-list">
-      <button class="insert-button" data-insert="heading"><span class="ico">T</span> Judul</button>
-      <button class="insert-button" data-insert="text"><span class="ico">¶</span> Teks</button>
-      <button class="insert-button" data-insert="image"><span class="ico">▧</span> Gambar</button>
-      <button class="insert-button" data-insert="button"><span class="ico">↗</span> Tombol / Tautan</button>
+      <button class="insert-button" data-insert="heading"><span class="ico">T</span> Judul Besar</button>
+      <button class="insert-button" data-insert="text"><span class="ico">¶</span> Paragraf Teks</button>
+      <button class="insert-button" data-insert="image"><span class="ico">🖼</span> Upload Foto</button>
+      <button class="insert-button" data-insert="button"><span class="ico">🔘</span> Tombol Tautan</button>
       <button class="insert-button" data-insert="columns"><span class="ico">▥</span> Dua Kolom</button>
       <button class="insert-button" data-insert="divider"><span class="ico">―</span> Garis Pemisah</button>
-      <button class="insert-button" data-insert="spacer"><span class="ico">↕</span> Jarak</button>
+      <button class="insert-button" data-insert="spacer"><span class="ico">↕</span> Jarak Kosong</button>
     </div>
-    <div class="left-tip"><b>Tips:</b> Klik teks langsung di pratinjau untuk mengedit. Pilih bagian lalu gunakan panel kanan untuk memindahkan atau menghapus.</div>
-    <div class="left-tip" style="margin-top:0"><b>Ingin membuat halaman lain?</b><br>Klik tombol <b>＋ Halaman Baru</b> di bagian atas.</div>
+    <div class="left-tip"><b>Cara Edit:</b><br>Klik tulisan apa saja di tengah untuk mengetik langsung, lalu klik <b>🚀 Publikasikan</b>.</div>
   </aside>
   <section class="panel center-panel">
     <div class="canvas-head">
-      <b id="canvasTitle">Pratinjau website</b><span class="canvas-hint">Klik teks untuk edit · tambah blok di kiri · pilih bagian untuk memindahkan</span>
+      <b id="canvasTitle">Mengedit Website</b><span class="canvas-hint">Klik langsung teks di bawah untuk mengubah kata-kata</span>
       <button class="device-button active" data-device="desktop">🖥 Desktop</button>
-      <button class="device-button" data-device="mobile">📱 Mobile</button>
+      <button class="device-button" data-device="mobile">📱 HP</button>
       <span id="draftLabel" class="status"></span>
     </div>
     <div class="canvas-wrap"><iframe id="siteFrame" title="Pratinjau halaman yang dapat diedit" src="<?=cgvb_e($config['publishedUrl'])?>&cgvisual=1" sandbox="allow-same-origin allow-forms allow-popups"></iframe></div>
-    <div class="bottom-status"><span>Draft disimpan terpisah dari website publik hingga dipublikasikan.</span><span>Perubahan teks otomatis mengikuti kanvas.</span></div>
+    <div class="bottom-status"><span>Perubahan baru tampil di website publik setelah Anda klik <b>Publikasikan</b>.</span><span>Klik Undo jika salah hapus.</span></div>
   </section>
   <aside class="panel right-panel">
-    <div class="panel-title">Bagian terpilih</div>
+    <div class="panel-title">Alat Bagian Terpilih</div>
     <div class="right-body">
-      <div id="selectionInfo" class="selected-info">Klik salah satu bagian di pratinjau. Anda bisa mengedit teks langsung pada halaman.</div>
+      <div id="heroQuickBox" class="hero-quick-box" style="<?= $pageSlug === 'home' ? '' : 'display:none' ?>">
+        <strong>✨ Banner Utama Beranda</strong>
+        <p>Ingin ganti judul besar, subjudul, foto utama, atau tombol di Beranda?</p>
+        <button type="button" id="editHeroQuickBtn">Edit Banner Beranda</button>
+      </div>
+      <div id="selectionInfo" class="selected-info">Klik salah satu bagian atau foto di pratinjau tengah untuk memindahkan, mengganti gambar, atau menghapusnya.</div>
       <div id="linkEditor" style="display:none;margin-top:10px">
-        <label for="selectedLinkUrl" style="display:block;font-size:11px;font-weight:800;color:#60718a;margin-bottom:5px">Alamat tujuan tautan / tombol</label>
-        <input id="selectedLinkUrl" type="text" placeholder="/?page=informasi atau https://..." style="width:100%;border:1px solid #dce4ef;border-radius:8px;padding:9px">
-        <button id="applyLinkUrl" style="margin-top:7px;width:100%">Pasang Alamat</button>
+        <label for="linkPagePreset" style="display:block;font-size:11px;font-weight:800;color:#60718a;margin-bottom:4px">Arahkan tombol ke halaman:</label>
+        <select id="linkPagePreset" style="width:100%;border:1px solid #dce4ef;border-radius:8px;padding:8px;margin-bottom:6px;background:#fff">
+          <option value="/?page=home">Beranda</option>
+          <option value="/?page=profil">Profil Sekolah</option>
+          <option value="/?page=informasi">Informasi &amp; Berita</option>
+          <option value="/?page=guru">Profil Guru</option>
+          <option value="/?page=galeri">Galeri Sekolah</option>
+          <option value="/?page=contact">Kontak Sekolah</option>
+          <option value="__custom__">🔗 Link Kustom / Website Lain…</option>
+        </select>
+        <input id="selectedLinkUrl" type="text" placeholder="/?page=informasi atau https://..." style="width:100%;border:1px solid #dce4ef;border-radius:8px;padding:8px">
+        <button id="applyLinkUrl" style="margin-top:7px;width:100%;background:#155eef;color:#fff">Pasang Alamat Tombol</button>
       </div>
       <div>
         <div class="actions-grid">
-          <button id="moveUpButton">↑ Naikkan</button>
-          <button id="moveDownButton">↓ Turunkan</button>
+          <button id="moveUpButton">⬆ Geser Atas</button>
+          <button id="moveDownButton">⬇ Geser Bawah</button>
           <button id="replaceImageButton">🖼 Ganti Gambar</button>
-          <button id="backgroundImageButton">🖼 Pasang / Ganti Foto Latar</button>
-          <button id="removeBackgroundImageButton" class="btn-outline" disabled>✕ Hapus Foto Latar</button>
-          <button id="deleteBlockButton" class="btn-danger">Hapus Bagian</button>
+          <button id="backgroundImageButton">🎨 Foto Latar</button>
+          <button id="removeBackgroundImageButton" class="btn-outline" style="display:none">✕ Hapus Latar</button>
+          <button id="deleteBlockButton" class="btn-danger">🗑 Hapus Blok</button>
         </div>
-        <p class="tool-help" style="margin:12px 0 0"><b>Foto per bagian:</b> klik label VISI, MISI, SEJARAH atau judul bagian yang ingin diberi foto, lalu tekan “Pasang / Ganti Foto Latar”. Jika yang dipilih adalah kartu Profil Sekolah secara keseluruhan, foto akan melapisi seluruh kartu. <br><br><b>Beranda:</b> banner utama tetap terhubung ke pengaturan Hero.</p>
+        <p class="tool-help" style="margin:12px 0 0">Klik bagian di halaman untuk mengaktifkan tombol alat di atas.</p>
       </div>
     </div>
   </aside>
@@ -582,6 +611,32 @@ var pageSlug=CFG.slug;
 var csrf=CFG.csrf;
 var loaded=false;
 var pageDirty=false;
+var undoStack=[];
+var undoBtn=document.getElementById('undoButton');
+function pushUndoSnapshot(){
+ if(!currentMain)return;
+ var snap=currentMain.innerHTML;
+ if(undoStack.length&&undoStack[undoStack.length-1]===snap)return;
+ undoStack.push(snap);
+ if(undoStack.length>25)undoStack.shift();
+ if(undoBtn)undoBtn.disabled=undoStack.length===0;
+}
+function friendlyBlockName(el){
+ if(!el)return 'Bagian halaman';
+ if(el.closest('.digital-hero'))return 'Banner Utama Beranda (Hero)';
+ if(el.closest('.school-live-stats'))return 'Statistik Sekolah Otomatis';
+ if(el.matches('[data-teachers-block],.public-teacher-grid'))return 'Daftar Guru (Otomatis dari SICIBU)';
+ if(el.matches('[data-news-block],.public-news-grid,.news-placeholder'))return 'Daftar Berita (Kelola dari menu Berita)';
+ if(el.matches('.cg-visual-columns')||el.querySelector('.cg-visual-columns'))return 'Blok Dua Kolom';
+ var tag=String(el.tagName||'').toUpperCase();
+ if(/^H[1-6]$/.test(tag))return 'Judul Halaman';
+ if(tag==='P')return 'Paragraf Teks';
+ if(tag==='IMG'||tag==='FIGURE')return 'Foto / Gambar';
+ if(tag==='A')return 'Tombol / Tautan';
+ if(tag==='UL'||tag==='OL')return 'Daftar Poin';
+ if(tag==='HR')return 'Garis Pemisah';
+ return 'Kartu / Bagian Konten';
+}
 
 function setStatus(message,kind){statusEl.textContent=message;statusEl.dataset.kind=kind||'';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -636,25 +691,42 @@ function selectBlock(el){
  currentMain.querySelectorAll('.cg-vb-selected').forEach(function(x){x.classList.remove('cg-vb-selected');});
  el.classList.add('cg-vb-selected');
  var pickedLabel=isVisualSectionLabel(el)?(el.textContent||'').trim():'';
- selectionInfo.textContent=pickedLabel
-  ? 'Bagian “'+pickedLabel+'” dipilih. Foto latar akan dipasang pada bagian ini sampai label bagian berikutnya.'
-  : 'Bagian dipilih: '+(el.tagName||'BAGIAN').toLowerCase()+'. Untuk foto per bagian, klik label seperti VISI, MISI, atau SEJARAH; jangan pilih kartu Profil Sekolah secara keseluruhan.';
+ var friendly=friendlyBlockName(el);
+ var locked=isProtectedBlock(el);
+ if(el.closest('.digital-hero')){
+  selectionInfo.textContent='Banner Beranda dipilih. Gunakan tombol biru "Edit Banner Beranda" di atas untuk mengganti judul, subjudul, foto, atau tombol banner.';
+ }else if(el.closest('.school-live-stats')){
+  selectionInfo.textContent='Kotak Statistik Sekolah terisi otomatis dari database Siswa dan Guru SICIBU.';
+ }else{
+  selectionInfo.textContent=pickedLabel
+   ? 'Terpilih: Bagian “'+pickedLabel+'”. Ketik langsung untuk ubah teks, atau pasang foto latar / atur posisi.'
+   : 'Terpilih: '+friendly+'. Ketik langsung di kanvas untuk mengubah tulisan, atau gunakan tombol alat di bawah.';
+ }
 
  var anchor=el.matches('a')?el:el.querySelector('a');
  if(anchor){
   selectedAnchor=anchor;
-  document.getElementById('selectedLinkUrl').value=anchor.getAttribute('href')||'';
+  var curHref=anchor.getAttribute('href')||'';
+  document.getElementById('selectedLinkUrl').value=curHref;
+  var presetSel=document.getElementById('linkPagePreset');
+  if(presetSel){
+   var matchPreset=Array.from(presetSel.options).some(function(o){return o.value===curHref;});
+   presetSel.value=matchPreset?curHref:'__custom__';
+   document.getElementById('selectedLinkUrl').style.display=matchPreset?'none':'block';
+  }
   document.getElementById('linkEditor').style.display='block';
  }else{
   document.getElementById('linkEditor').style.display='none';
  }
- var locked=isProtectedBlock(el);
  document.getElementById('moveUpButton').disabled=locked;
  document.getElementById('moveDownButton').disabled=locked;
  document.getElementById('deleteBlockButton').disabled=locked;
- document.getElementById('replaceImageButton').disabled=false;
+ document.getElementById('replaceImageButton').disabled=locked;
  document.getElementById('backgroundImageButton').disabled=locked;
- document.getElementById('removeBackgroundImageButton').disabled=locked||!el.classList.contains('cg-vb-photo-bg');
+ var remBgBtn=document.getElementById('removeBackgroundImageButton');
+ var hasPhotoBg=!locked && el.classList.contains('cg-vb-photo-bg');
+ remBgBtn.disabled=!hasPhotoBg;
+ remBgBtn.style.display=hasPhotoBg?'block':'none';
 }
 function applyHero(hero){
  if(!currentMain||!hero)return;
@@ -698,17 +770,29 @@ function decorateMain(){
  }else if(CFG.initialHtml && pageSlug!=='home' && !currentMain.querySelector('.public-news-detail')){
   currentMain.innerHTML=CFG.initialHtml;
  }
- currentMain.contentEditable='true';
- currentMain.setAttribute('spellcheck','true');
- currentMain.querySelectorAll('input,textarea,select,button,form').forEach(function(el){el.contentEditable='false';});
- if(pageSlug==='home'){
-  var schoolNameHeading=currentMain.querySelector('.digital-hero h1');
-  if(schoolNameHeading){schoolNameHeading.contentEditable='false';schoolNameHeading.title='Nama sekolah diubah melalui tab Identitas.';}
-  var liveStats=currentMain.querySelector('.school-live-stats');
-  if(liveStats){liveStats.contentEditable='false';liveStats.title='Statistik ini diperbarui otomatis dari data sekolah.';}
-  currentMain.querySelectorAll('.digital-chips').forEach(function(el){el.contentEditable='false';el.title='Label ini berasal dari tema beranda.';});
+ function rebindEditableEvents(){
+  if(!currentMain)return;
+  currentMain.contentEditable='true';
+  currentMain.setAttribute('spellcheck','true');
+  currentMain.querySelectorAll('input,textarea,select,button,form').forEach(function(el){el.contentEditable='false';});
+  if(pageSlug==='home'){
+   var schoolNameHeading=currentMain.querySelector('.digital-hero h1');
+   if(schoolNameHeading){schoolNameHeading.contentEditable='false';schoolNameHeading.title='Nama sekolah diubah melalui Nama & Logo.';}
+   var liveStats=currentMain.querySelector('.school-live-stats');
+   if(liveStats){liveStats.contentEditable='false';liveStats.title='Statistik otomatis dari database SICIBU.';}
+   currentMain.querySelectorAll('.digital-chips').forEach(function(el){el.contentEditable='false';});
+  }
+  currentMain.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();},true);});
+  currentMain.querySelectorAll('form').forEach(function(form){form.addEventListener('submit',function(ev){ev.preventDefault();});});
+  decorateBlocks();
  }
- currentMain.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();},true);});
+ rebindEditableEvents();
+ undoStack=[];
+ if(undoBtn)undoBtn.disabled=true;
+ var inputUndoTimer=null;
+ currentMain.addEventListener('beforeinput',function(){
+  if(!inputUndoTimer){pushUndoSnapshot();inputUndoTimer=setTimeout(function(){inputUndoTimer=null;},1200);}
+ });
  currentMain.addEventListener('click',function(ev){
   var clickedAnchor=ev.target.closest('a');
   if(clickedAnchor)ev.preventDefault();
@@ -716,23 +800,34 @@ function decorateMain(){
   if(img && currentMain.contains(img)){
    var block=img.closest('[data-cgvb-selectable]')||img.closest('[data-cgvb-index]')||img.parentElement;
    if(block&&currentMain.contains(block))selectBlock(block);
-   // selectBlock resets the previous image reference; retain this image after selecting its block.
    selectedImage=img;
-   selectionInfo.textContent='Gambar dipilih. Gunakan “Ganti Gambar” untuk mengganti file ini.';
+   if(img.closest('.digital-hero')){
+    selectionInfo.textContent='Foto Banner Beranda dipilih. Klik "Edit Banner Beranda" di atas untuk menggantinya.';
+   }else{
+    selectionInfo.textContent='Foto dipilih. Klik "Ganti Gambar" untuk mengganti foto ini.';
+   }
    return;
   }
   var block=ev.target.closest('[data-cgvb-selectable]') || ev.target.closest('[data-cgvb-index]') || ev.target.closest('section,article,figure');
   if(block&&currentMain.contains(block))selectBlock(block);
   if(clickedAnchor){
    selectedAnchor=clickedAnchor;
-   document.getElementById('selectedLinkUrl').value=clickedAnchor.getAttribute('href')||'';
+   var curHref=clickedAnchor.getAttribute('href')||'';
+   document.getElementById('selectedLinkUrl').value=curHref;
+   var presetSel=document.getElementById('linkPagePreset');
+   if(presetSel){
+    var matchPreset=Array.from(presetSel.options).some(function(o){return o.value===curHref;});
+    presetSel.value=matchPreset?curHref:'__custom__';
+    document.getElementById('selectedLinkUrl').style.display=matchPreset?'none':'block';
+   }
    document.getElementById('linkEditor').style.display='block';
   }
  },true);
- currentMain.addEventListener('input',function(){pageDirty=true;setStatus('Ada perubahan belum disimpan','');});
+ currentMain.addEventListener('input',function(){pageDirty=true;setStatus('Ada perubahan (belum disimpan)','');});
  currentMain.addEventListener('dragstart',function(ev){
   var block=ev.target.closest('[data-cgvb-index]');
   if(!block||isProtectedBlock(block)){ev.preventDefault();return;}
+  pushUndoSnapshot();
   dragBlock=block;
   if(ev.dataTransfer){ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',block.dataset.cgvbIndex||'');}
  });
@@ -745,13 +840,21 @@ function decorateMain(){
   var after=ev.clientY>rect.top+rect.height/2;
   target.parentNode.insertBefore(dragBlock,after?target.nextSibling:target);
  });
- currentMain.addEventListener('drop',function(ev){if(dragBlock){ev.preventDefault();dragBlock=null;pageDirty=true;decorateBlocks();setStatus('Urutan bagian berubah; simpan draft untuk menyimpan.','');}});
+ currentMain.addEventListener('drop',function(ev){if(dragBlock){ev.preventDefault();dragBlock=null;pageDirty=true;decorateBlocks();setStatus('Urutan berubah — klik Simpan/Publikasikan.','');}});
  currentMain.addEventListener('dragend',function(){dragBlock=null;decorateBlocks();});
- // Avoid navigating to live links and prevent submitting forms inside the editable preview.
- currentMain.querySelectorAll('form').forEach(function(form){form.addEventListener('submit',function(ev){ev.preventDefault();});});
- decorateBlocks();
- setStatus('Pratinjau siap diedit.','success');
+ setStatus('Siap diedit. Klik teks langsung untuk mengubah.','success');
  loaded=true;
+ if(undoBtn){
+  undoBtn.onclick=function(){
+   if(!currentMain||!undoStack.length)return;
+   currentMain.innerHTML=undoStack.pop();
+   undoBtn.disabled=undoStack.length===0;
+   selectedBlock=null;selectedImage=null;selectedAnchor=null;
+   rebindEditableEvents();
+   pageDirty=true;
+   setStatus('Perubahan dibatalkan (Undo).','success');
+  };
+ }
 }
 frame.addEventListener('load',function(){
  try{decorateMain();}catch(e){setStatus('Gagal menyiapkan kanvas: '+e.message,'error');}
@@ -777,10 +880,11 @@ function addSection(type){
  if(type==='spacer')html='<div class="cg-visual-section" style="height:56px" aria-label="Jarak bagian"></div>';
  if(!html)return;
  var temp=doc.createElement('div');temp.innerHTML=html;var element=temp.firstElementChild;
+ pushUndoSnapshot();
  currentMain.appendChild(element);
  pageDirty=true;
  decorateBlocks();selectBlock(element);
- setStatus('Bagian ditambahkan; simpan draft untuk menyimpan.','');
+ setStatus('Bagian baru ditambahkan; klik Publikasikan agar tayang.','success');
 }
 window.CGVisualBuilderAddImage=function(url,alt){
  if(!url||!currentMain){setStatus('Kanvas belum siap. Tunggu sampai pratinjau selesai dimuat lalu coba lagi.','error');return;}
@@ -809,24 +913,44 @@ document.getElementById('moveUpButton').addEventListener('click',function(){
  if(!selectedBlock||isProtectedBlock(selectedBlock))return;
  var prev=selectedBlock.previousElementSibling;
  while(prev&&isProtectedBlock(prev))prev=prev.previousElementSibling;
- if(prev)selectedBlock.parentNode.insertBefore(selectedBlock,prev);
+ if(prev){pushUndoSnapshot();selectedBlock.parentNode.insertBefore(selectedBlock,prev);}
  pageDirty=true;
- decorateBlocks();selectBlock(selectedBlock);setStatus('Urutan bagian berubah; simpan draft.','');
+ decorateBlocks();selectBlock(selectedBlock);setStatus('Bagian digeser ke atas.','');
 });
 document.getElementById('moveDownButton').addEventListener('click',function(){
  if(!selectedBlock||isProtectedBlock(selectedBlock))return;
  var next=selectedBlock.nextElementSibling;
  while(next&&isProtectedBlock(next))next=next.nextElementSibling;
- if(next)selectedBlock.parentNode.insertBefore(next,selectedBlock);
+ if(next){pushUndoSnapshot();selectedBlock.parentNode.insertBefore(next,selectedBlock);}
  pageDirty=true;
- decorateBlocks();selectBlock(selectedBlock);setStatus('Urutan bagian berubah; simpan draft.','');
+ decorateBlocks();selectBlock(selectedBlock);setStatus('Bagian digeser ke bawah.','');
 });
 document.getElementById('deleteBlockButton').addEventListener('click',function(){
  if(!selectedBlock||isProtectedBlock(selectedBlock))return;
- if(!window.confirm('Hapus bagian yang dipilih?'))return;
- var old=selectedBlock;selectedBlock=null;old.remove();pageDirty=true;decorateBlocks();selectionInfo.textContent='Bagian dihapus. Simpan draft untuk menyimpan perubahan.';
- setStatus('Bagian dihapus; simpan draft.','');
+ if(!window.confirm('Hapus bagian yang dipilih? (Bisa dikembalikan dengan tombol Undo)'))return;
+ pushUndoSnapshot();
+ var old=selectedBlock;selectedBlock=null;old.remove();pageDirty=true;decorateBlocks();selectionInfo.textContent='Bagian dihapus. Klik Undo untuk membatalkan.';
+ setStatus('Bagian dihapus; simpan/publikasikan perubahan.','');
 });
+var linkPreset=document.getElementById('linkPagePreset');
+if(linkPreset){
+ linkPreset.addEventListener('change',function(){
+  var urlIn=document.getElementById('selectedLinkUrl');
+  if(this.value==='__custom__'){urlIn.style.display='block';urlIn.focus();}
+  else{urlIn.value=this.value;urlIn.style.display='none';}
+ });
+}
+document.querySelectorAll('[data-open-settings]').forEach(function(btn){
+ btn.addEventListener('click',function(){
+  if(typeof window.CGVisualSettingsOpen==='function')window.CGVisualSettingsOpen(btn.getAttribute('data-open-settings'));
+ });
+});
+var editHeroQuick=document.getElementById('editHeroQuickBtn');
+if(editHeroQuick){
+ editHeroQuick.addEventListener('click',function(){
+  if(typeof window.CGVisualSettingsOpen==='function')window.CGVisualSettingsOpen('beranda');
+ });
+}
 document.getElementById('applyLinkUrl').addEventListener('click',function(){
  if(!selectedAnchor||!currentMain||!currentMain.contains(selectedAnchor)){setStatus('Pilih tautan atau tombol pada pratinjau terlebih dahulu.','error');return;}
  var url=document.getElementById('selectedLinkUrl').value.trim();
@@ -1001,8 +1125,10 @@ function removePhotoBackground(element){
  if(previous.backgroundRepeat)element.style.setProperty('background-repeat',previous.backgroundRepeat);
  delete element._cgVbPhotoPrevious;
  pageDirty=true;
- setStatus('Foto latar dihapus. Klik Simpan Draft untuk menyimpan.','success');
- document.getElementById('removeBackgroundImageButton').disabled=true;
+ setStatus('Foto latar dihapus. Klik Simpan Draft atau Publikasikan untuk menerapkan.','success');
+ var remBtn=document.getElementById('removeBackgroundImageButton');
+ remBtn.disabled=true;
+ remBtn.style.display='none';
 }
 function uploadImage(file,input){
  setStatus('Mengunggah gambar…','');
@@ -1026,8 +1152,10 @@ function uploadImage(file,input){
    if(!selectedBlock||!currentMain.contains(selectedBlock))throw new Error('Pilih bagian halaman yang akan diberi foto latar terlebih dahulu.');
    return applyPhotoBackground(selectedBlock,data.url).then(function(){
     pageDirty=true;
-    document.getElementById('removeBackgroundImageButton').disabled=false;
-    setStatus('✓ Foto latar terpasang. Kontras teks sudah disesuaikan otomatis. Klik Simpan Draft untuk menyimpan.','success');
+    var remBtn=document.getElementById('removeBackgroundImageButton');
+    remBtn.disabled=false;
+    remBtn.style.display='block';
+    setStatus('✓ Foto latar terpasang. Kontras teks disesuaikan otomatis. Klik Publikasikan untuk menayangkan.','success');
     input.value='';
    });
   }
@@ -1173,6 +1301,6 @@ fillPageSelect();
 if(frame.contentDocument&&frame.contentDocument.readyState==='complete'){try{decorateMain();}catch(e){}}
 })();
 </script>
-<script src="/assets/js/visual-settings.js" defer></script>
+<script src="/assets/js/visual-settings.js?v=3" defer></script>
 </body>
 </html>

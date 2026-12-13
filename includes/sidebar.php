@@ -287,10 +287,9 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
       <div class="cg-divider"></div>
       <div class="cg-section-title">Administrasi</div>
       <?php
-      cg_sidebar_link('/builder/', 'layout', 'Editor Visual Website', ['/builder/', '/builder/index.php', '/builder/*']);
-      if (cg_sidebar_route_exists('/admin/tampilan/index.php')) {
-          cg_sidebar_link('/admin/tampilan/', 'layout', 'Tampilan Klasik', ['/admin/tampilan/*']);
-      }
+      cg_sidebar_link('/builder/', 'layout', 'Edit Website Sekolah', ['/builder/', '/builder/index.php']);
+      cg_sidebar_link('/builder/news.php', 'book', 'Berita Website', ['/builder/news.php']);
+      cg_sidebar_link('/builder/agenda.php', 'calendar', 'Agenda Website', ['/builder/agenda.php']);
       if (cg_sidebar_route_exists('/admin/guru/index.php')) {
           cg_sidebar_link('/admin/guru/', 'users', 'Kelola Profil Guru', ['/admin/guru/*']);
       }

@@ -397,8 +397,19 @@ function dash_e($v): string {
           <span class="card-arrow" aria-hidden="true">→</span>
         </div>
         <div>
-          <h3>Editor Visual Website</h3>
-          <p>Ubah tampilan beranda, berita, galeri foto, dan halaman informasi publik sekolah.</p>
+          <h3>Edit Website Sekolah</h3>
+          <p>Ubah banner beranda, logo, menu atas, warna tema, dan isi halaman website dengan mudah.</p>
+        </div>
+      </a>
+
+      <a class="dashboard-card" href="/builder/news.php">
+        <div class="card-top">
+          <div class="card-icon ic-sky"><?= cg_sidebar_svg('book') ?></div>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+        <div>
+          <h3>Berita &amp; Agenda Web</h3>
+          <p>Tulis berita pengumuman sekolah atau jadwal kegiatan agar langsung tampil di website publik.</p>
         </div>
       </a>
 
