@@ -4,7 +4,9 @@ require_once __DIR__.'/self-healing/logger.php';
 sh_install_error_handler();
 sh_install_shutdown_handler();
 
+require_once __DIR__.'/includes/compat.php';
 require_once __DIR__.'/config/database.php';
+require_once __DIR__.'/includes/portal_sync.php';
 require_once __DIR__.'/config/school_stats.php';
 $pageSlug=strtolower(trim((string)($_GET['page']??'home')));
 if(!preg_match('/^[a-z0-9-]{1,120}$/',$pageSlug))$pageSlug='home';
@@ -143,94 +145,158 @@ function renderPublicNews($pdo){
 
 function renderPublicTeachers($pdo){
   /*
-   * MASTER PROFIL GURU: database aplikasi Absensi SD.
-   * Perubahan ini hanya memengaruhi halaman publik ?page=guru.
-   * Menu, Builder, dan data guru website tidak diubah.
+   * MASTER PROFIL GURU TERINTEGRASI:
+   * Menggabungkan Master Guru aktif dari database Aplikasi Absensi (SICIBU)
+   * dan pengayaan biodata/foto/mapel dari tabel Cloud Guru (teachers /admin/guru/).
    */
-  $rows = [];
-  $absensi = null;
+  $absRows = [];
+  $absDb = function_exists('cg_connect_absensi_db') ? cg_connect_absensi_db() : null;
 
-  /*
-   * Jangan memakai placeholder DB_HOST/DB_USER sebagai kredensial literal.
-   * Kredensial Absensi hanya boleh berasal dari konfigurasi server yang tidak
-   * disimpan di Git. Jika konstanta belum disediakan, gunakan fallback PDO.
-   */
-  $dbHost = defined('ABSENSI_DB_HOST') ? ABSENSI_DB_HOST : (defined('DB_HOST') ? DB_HOST : null);
-  $dbUser = defined('ABSENSI_DB_USER') ? ABSENSI_DB_USER : (defined('DB_USER') ? DB_USER : null);
-  $dbPass = defined('ABSENSI_DB_PASS') ? ABSENSI_DB_PASS : (defined('DB_PASS') ? DB_PASS : null);
-  $dbName = defined('ABSENSI_DB_NAME') ? ABSENSI_DB_NAME : (defined('DB_NAME') ? DB_NAME : null);
-
-  try {
-    if ($dbHost && $dbUser && $dbName) {
-      $absensi = new mysqli($dbHost, $dbUser, (string)($dbPass ?? ''), $dbName);
-    }
-    if ($absensi instanceof mysqli && !$absensi->connect_errno) {
-      $absensi->set_charset('utf8mb4');
-      $sql = "SELECT id_guru,nama,nip,nuptk,jabatan,jenis_ptk,foto,no_hp
-              FROM guru
-              WHERE status='Aktif'
-              ORDER BY
-                CASE
-                  WHEN LOWER(COALESCE(jabatan,'')) LIKE '%kepala sekolah%' THEN 0
-                  WHEN LOWER(COALESCE(jenis_ptk,'')) LIKE '%kepala sekolah%' THEN 0
-                  ELSE 1
-                END,
-                nama ASC, id_guru ASC
-              LIMIT 100";
-      $q = $absensi->query($sql);
-      if ($q) while ($r = $q->fetch_assoc()) $rows[] = $r;
-      $absensi->close();
-    }
-  } catch (Throwable $e) {
-    $rows = [];
-    if ($absensi instanceof mysqli) @$absensi->close();
-  }
-
-  /* Jika database Absensi tidak dapat diakses, pertahankan fallback lama. */
-  if (!$rows) {
+  if ($absDb instanceof mysqli) {
     try {
-      $rows = $pdo->query("SELECT * FROM teachers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 50")->fetchAll();
+      $gCols = [];
+      $rg = @$absDb->query('SHOW COLUMNS FROM guru');
+      if ($rg) {
+        while ($c = $rg->fetch_assoc()) {
+          $gCols[(string)$c['Field']] = true;
+        }
+      }
+      if ($gCols) {
+        $where = [];
+        if (isset($gCols['status'])) {
+          $where[] = "(status IS NULL OR status='' OR LOWER(TRIM(status))='aktif')";
+        }
+        if (isset($gCols['school_id'])) {
+          $where[] = '(school_id = 1 OR school_id IS NULL OR school_id = 0)';
+        }
+        $orderCol = isset($gCols['nama']) ? 'nama' : (isset($gCols['name']) ? 'name' : 'id_guru');
+        $sql = 'SELECT * FROM guru'
+             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+             . " ORDER BY
+                  CASE
+                    WHEN LOWER(COALESCE(jabatan,'')) LIKE '%kepala sekolah%' THEN 0
+                    WHEN LOWER(COALESCE(jenis_ptk,'')) LIKE '%kepala sekolah%' THEN 0
+                    ELSE 1
+                  END,
+                  `$orderCol` ASC, id_guru ASC
+                LIMIT 100";
+        $q = @$absDb->query($sql);
+        if ($q) {
+          while ($r = $q->fetch_assoc()) {
+            $absRows[] = $r;
+          }
+        }
+      }
     } catch (Throwable $e) {
-      $rows = [];
+      error_log('renderPublicTeachers absensi: ' . $e->getMessage());
+      $absRows = [];
     }
   }
 
-  if(!$rows) return '<div class="teachers-empty"><b>Profil guru belum tersedia.</b><span>Data akan tampil setelah profil guru diaktifkan pada aplikasi Absensi.</span></div>';
-
-  $h='<div class="public-teacher-grid">';
-  foreach($rows as $r){
-    $name=trim((string)($r['nama']??$r['name']??'Guru')) ?: 'Guru';
-    $photo=trim((string)($r['foto']??$r['photo']??$r['photo_url']??''));
-    if($photo){
-      if(preg_match('#^https?://#i',$photo)) {
-        // URL eksternal dipertahankan.
-      } elseif(str_starts_with($photo, '/')) {
-        // Path absolut lokal dipertahankan.
-      } elseif(str_starts_with($photo, 'assets/images/guru/')) {
-        $photo='/absensi_sd/'.ltrim($photo,'/');
-      } elseif(str_starts_with($photo, 'uploads/guru/')) {
-        $photo='/'.ltrim($photo,'/');
-      } else {
-        $photo='/absensi_sd/assets/images/guru/'.basename($photo);
+  $cloudAll = [];
+  $cloudByNip = [];
+  $cloudByName = [];
+  try {
+    $qCloud = $pdo->query('SELECT * FROM teachers ORDER BY sort_order ASC, id ASC LIMIT 100');
+    if ($qCloud) {
+      while ($c = $qCloud->fetch(PDO::FETCH_ASSOC)) {
+        $cloudAll[] = $c;
+        $cNip = trim((string)($c['nip'] ?? ''));
+        $cName = strtolower(trim((string)($c['name'] ?? '')));
+        if ($cNip !== '' && !isset($cloudByNip[$cNip])) {
+          $cloudByNip[$cNip] = $c;
+        }
+        if ($cName !== '' && !isset($cloudByName[$cName])) {
+          $cloudByName[$cName] = $c;
+        }
       }
     }
-    $position=trim((string)($r['jabatan']??$r['position']??$r['role']??''));
-    $subject=trim((string)($r['jenis_ptk']??$r['subject']??''));
-    $nip=trim((string)($r['nip']??''));
-    $nuptk=trim((string)($r['nuptk']??''));
+  } catch (Throwable $e) {
+    $cloudAll = [];
+  }
+
+  $merged = [];
+  $usedCloudIds = [];
+  foreach ($absRows as $r) {
+    $name = trim((string)($r['nama'] ?? $r['name'] ?? ''));
+    if ($name === '') {
+      continue;
+    }
+    $nip = trim((string)($r['nip'] ?? ''));
+    $match = ($nip !== '' && isset($cloudByNip[$nip]))
+      ? $cloudByNip[$nip]
+      : ($cloudByName[strtolower($name)] ?? null);
+
+    if ($match) {
+      if (isset($match['id'])) {
+        $usedCloudIds[(int)$match['id']] = true;
+      }
+      if (isset($match['is_active']) && (int)$match['is_active'] === 0) {
+        continue;
+      }
+    }
+
+    $merged[] = [
+      'name'      => $name,
+      'nip'       => $nip,
+      'nuptk'     => trim((string)($r['nuptk'] ?? ($match['nuptk'] ?? ''))),
+      'position'  => trim((string)(($match['position'] ?? '') !== '' ? $match['position'] : ($r['jabatan'] ?? $r['jenis_ptk'] ?? ''))),
+      'subject'   => trim((string)(($match['subject'] ?? '') !== '' ? $match['subject'] : ($r['jenis_ptk'] ?? ''))),
+      'education' => trim((string)($match['education'] ?? '')),
+      'bio'       => trim((string)($match['bio'] ?? '')),
+      'photo'     => trim((string)(($match['photo'] ?? '') !== '' ? $match['photo'] : ($r['foto'] ?? ''))),
+    ];
+  }
+
+  foreach ($cloudAll as $c) {
+    $cid = (int)($c['id'] ?? 0);
+    if ($cid > 0 && isset($usedCloudIds[$cid])) {
+      continue;
+    }
+    if (isset($c['is_active']) && (int)$c['is_active'] === 0) {
+      continue;
+    }
+    $cName = trim((string)($c['name'] ?? ''));
+    if ($cName === '') {
+      continue;
+    }
+    $merged[] = [
+      'name'      => $cName,
+      'nip'       => trim((string)($c['nip'] ?? '')),
+      'nuptk'     => trim((string)($c['nuptk'] ?? '')),
+      'position'  => trim((string)($c['position'] ?? '')),
+      'subject'   => trim((string)($c['subject'] ?? '')),
+      'education' => trim((string)($c['education'] ?? '')),
+      'bio'       => trim((string)($c['bio'] ?? '')),
+      'photo'     => trim((string)($c['photo'] ?? '')),
+    ];
+  }
+
+  if(!$merged) return '<div class="teachers-empty"><b>Profil guru belum tersedia.</b><span>Data akan tampil setelah profil guru diaktifkan pada Aplikasi Absensi atau menu Kelola Profil Guru.</span></div>';
+
+  $h='<div class="public-teacher-grid">';
+  foreach($merged as $m){
+    $name = $m['name'];
+    $photo = function_exists('cg_resolve_teacher_photo') ? cg_resolve_teacher_photo($m['photo']) : '';
+    $position = $m['position'];
+    $subject = $m['subject'];
+    $education = $m['education'];
+    $nip = $m['nip'];
+    $nuptk = $m['nuptk'];
 
     $h.='<article class="public-teacher-card">';
-    if($photo){
+    if($photo !== ''){
       $h.='<img src="'.htmlspecialchars($photo,ENT_QUOTES,'UTF-8').'" alt="Foto '.htmlspecialchars($name,ENT_QUOTES,'UTF-8').'" loading="lazy">';
     }else{
       $h.='<div class="teacher-avatar">👨‍🏫</div>';
     }
     $h.='<div class="public-teacher-body">';
     $h.='<h3>'.htmlspecialchars($name,ENT_QUOTES,'UTF-8').'</h3>';
-    if($position) $h.='<div class="teacher-position">'.htmlspecialchars($position,ENT_QUOTES,'UTF-8').'</div>';
-    if($subject) $h.='<div class="teacher-meta">📚 '.htmlspecialchars($subject,ENT_QUOTES,'UTF-8').'</div>';
-    if($nip) $h.='<div class="teacher-meta">🪪 NIP: '.htmlspecialchars($nip,ENT_QUOTES,'UTF-8').'</div>';
-    if($nuptk) $h.='<div class="teacher-meta">🆔 NUPTK: '.htmlspecialchars($nuptk,ENT_QUOTES,'UTF-8').'</div>';
+    if($position!=='') $h.='<div class="teacher-position">'.htmlspecialchars($position,ENT_QUOTES,'UTF-8').'</div>';
+    if($subject!=='') $h.='<div class="teacher-meta">📚 '.htmlspecialchars($subject,ENT_QUOTES,'UTF-8').'</div>';
+    if($education!=='') $h.='<div class="teacher-meta">🎓 '.htmlspecialchars($education,ENT_QUOTES,'UTF-8').'</div>';
+    if($nip!=='') $h.='<div class="teacher-meta">🪪 NIP: '.htmlspecialchars($nip,ENT_QUOTES,'UTF-8').'</div>';
+    if($nuptk!=='') $h.='<div class="teacher-meta">🆔 NUPTK: '.htmlspecialchars($nuptk,ENT_QUOTES,'UTF-8').'</div>';
     $h.='</div></article>';
   }
   return $h.'</div>';
@@ -402,9 +468,8 @@ if(!$ogImage)$ogImage=trim((string)($settings['hero_image']??''));
 <meta name="author" content="<?=htmlspecialchars($settings['seo_author']??$settings['site_name'])?>">
 <meta name="robots" content="<?=htmlspecialchars($robots)?>">
 <link rel="canonical" href="<?=htmlspecialchars($canonical)?>">
-<?php $faviconUrl = trim((string)($settings['favicon_url'] ?? '')); if ($faviconUrl !== '' && (preg_match('#^https?://#i', $faviconUrl) || (str_starts_with($faviconUrl, '/') && !str_starts_with($faviconUrl, '//')))): ?>
+<?php $faviconUrl = trim((string)($settings['favicon_url'] ?? '')); if ($faviconUrl === '' || (!preg_match('#^https?://#i', $faviconUrl) && !(str_starts_with($faviconUrl, '/') && !str_starts_with($faviconUrl, '//')))) { $faviconUrl = '/assets/images/logo-sekolah-ciburayut.svg'; } ?>
 <link rel="icon" href="<?=htmlspecialchars($faviconUrl, ENT_QUOTES, 'UTF-8')?>">
-<?php endif; ?>
 <meta property="og:type" content="<?=isset($nr)?'article':'website'?>">
 <meta property="og:title" content="<?=htmlspecialchars($title)?>">
 <meta property="og:description" content="<?=htmlspecialchars($description)?>">
@@ -414,7 +479,6 @@ if(!$ogImage)$ogImage=trim((string)($settings['hero_image']??''));
 <meta name="twitter:title" content="<?=htmlspecialchars($title)?>">
 <meta name="twitter:description" content="<?=htmlspecialchars($description)?>">
 <?php if($ogImage):?><meta name="twitter:image" content="<?=htmlspecialchars($ogImage)?>"><?php endif;?>
-<?php if($settings['favicon_url']):?><link rel="icon" href="<?=htmlspecialchars($settings['favicon_url'])?>"><?php endif;?>
 <script type="application/ld+json"><?=json_encode(["@context"=>"https://schema.org","@type"=>"EducationalOrganization","name"=>$settings['site_name'],"url"=>"https://sdnciburayut01.com/","description"=>$description,"logo"=>$settings['logo_url']?:null,"telephone"=>$settings['phone']?:null,"email"=>$settings['email']?:null,"address"=>["@type"=>"PostalAddress","streetAddress"=>$settings['address']],"sameAs"=>array_values(array_filter([$settings['facebook_url'],$settings['instagram_url'],$settings['youtube_url']]))],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <link rel="stylesheet" href="/assets/css/public.css">
 <style>

@@ -316,7 +316,72 @@ if (!function_exists('cg_connect_absensi_db')) {
             error_log('cg_connect_absensi_db: ' . $e->getMessage());
         }
 
+        if (defined('ABSENSI_DB_HOST') && defined('ABSENSI_DB_NAME') && defined('ABSENSI_DB_USER')) {
+            try {
+                $conn = @new mysqli(
+                    (string)ABSENSI_DB_HOST,
+                    (string)ABSENSI_DB_USER,
+                    defined('ABSENSI_DB_PASS') ? (string)ABSENSI_DB_PASS : '',
+                    (string)ABSENSI_DB_NAME
+                );
+                if (!$conn->connect_errno) {
+                    $conn->set_charset('utf8mb4');
+                    $koneksi = $conn;
+                    return $koneksi;
+                }
+            } catch (Throwable $e) {
+                error_log('cg_connect_absensi_db const fallback: ' . $e->getMessage());
+            }
+        }
+
         return null;
+    }
+}
+
+if (!function_exists('cg_resolve_teacher_photo')) {
+    /**
+     * Resolve relative or basename guru photo across Cloud Guru (/uploads/guru)
+     * and SICIBU (/absensi_sd/assets/images/guru or /absensi_sd/uploads).
+     */
+    function cg_resolve_teacher_photo(?string $rawPhoto): string
+    {
+        $photo = trim((string)$rawPhoto);
+        if ($photo === '') {
+            return '';
+        }
+        if (preg_match('#^https?://#i', $photo)) {
+            return $photo;
+        }
+        $root = dirname(__DIR__);
+        if (strpos($photo, '/') === 0 && strpos($photo, '//') !== 0) {
+            $relDisk = $root . str_replace('/', DIRECTORY_SEPARATOR, $photo);
+            if (is_file($relDisk)) {
+                return $photo;
+            }
+        }
+
+        $name = basename($photo);
+        if ($name === '' || $name === '.' || $name === '..') {
+            return '';
+        }
+        $candidates = [
+            '/uploads/guru/' . rawurlencode($name) => $root . '/uploads/guru/' . $name,
+            '/absensi_sd/assets/images/guru/' . rawurlencode($name) => $root . '/absensi_sd/assets/images/guru/' . $name,
+            '/absensi_sd/uploads/guru/' . rawurlencode($name) => $root . '/absensi_sd/uploads/guru/' . $name,
+            '/absensi_sd/uploads/' . rawurlencode($name) => $root . '/absensi_sd/uploads/' . $name,
+        ];
+        foreach ($candidates as $url => $diskPath) {
+            if (is_file($diskPath)) {
+                return $url;
+            }
+        }
+        if (strpos($photo, 'assets/images/guru/') === 0) {
+            return '/absensi_sd/' . ltrim($photo, '/');
+        }
+        if (strpos($photo, 'uploads/guru/') === 0) {
+            return '/' . ltrim($photo, '/');
+        }
+        return '';
     }
 }
 

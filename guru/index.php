@@ -12,23 +12,7 @@ function guru_e($v): string
 
 function guru_photo_url(?string $rawFoto): string
 {
-    $name = basename(trim((string)$rawFoto));
-    if ($name === '' || $name === '.' || $name === '..') {
-        return '';
-    }
-    $root = dirname(__DIR__);
-    $candidates = [
-        '/uploads/guru/' . rawurlencode($name) => $root . '/uploads/guru/' . $name,
-        '/absensi_sd/assets/images/guru/' . rawurlencode($name) => $root . '/absensi_sd/assets/images/guru/' . $name,
-        '/absensi_sd/uploads/guru/' . rawurlencode($name) => $root . '/absensi_sd/uploads/guru/' . $name,
-        '/absensi_sd/uploads/' . rawurlencode($name) => $root . '/absensi_sd/uploads/' . $name,
-    ];
-    foreach ($candidates as $url => $diskPath) {
-        if (is_file($diskPath)) {
-            return $url;
-        }
-    }
-    return '';
+    return cg_resolve_teacher_photo($rawFoto);
 }
 
 $portalUserId = cg_current_user_id();
