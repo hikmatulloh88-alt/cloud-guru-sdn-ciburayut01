@@ -82,23 +82,27 @@ html[data-theme="cyber"] {
 }
 
 html[data-theme="cyber"] body {
-  background-color: #060D1A !important;
+  background-color: #050B16 !important;
   background-image:
-    linear-gradient(rgba(0, 229, 255, .035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, .035) 1px, transparent 1px),
-    radial-gradient(ellipse at 12% 0%, rgba(0, 229, 255, .14), transparent 42%),
-    radial-gradient(ellipse at 92% 88%, rgba(41, 121, 255, .16), transparent 42%),
-    linear-gradient(160deg, #060D1A 0%, #0B172A 100%) !important;
-  background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100% !important;
+    linear-gradient(rgba(0, 229, 255, .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, .04) 1px, transparent 1px),
+    radial-gradient(circle at 14% 8%, rgba(0, 229, 255, .22), transparent 36%),
+    radial-gradient(circle at 86% 24%, rgba(41, 121, 255, .22), transparent 38%),
+    radial-gradient(circle at 50% 85%, rgba(124, 58, 237, .14), transparent 44%),
+    linear-gradient(160deg, #050B16 0%, #091529 55%, #0B1930 100%) !important;
+  background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
+  background-attachment: fixed !important;
   color: #F8FAFC !important;
 }
 
 html[data-theme="cyber"] .cg-sidebar {
   background:
-    radial-gradient(circle at 15% 0%, rgba(0, 229, 255, .18), transparent 44%),
-    linear-gradient(180deg, rgba(6, 13, 26, .96) 0%, rgba(11, 23, 42, .96) 100%) !important;
-  border-right: 1px solid rgba(0, 229, 255, .28) !important;
-  box-shadow: 12px 0 42px rgba(0, 0, 0, .48) !important;
+    radial-gradient(circle at 15% 0%, rgba(0, 229, 255, .2), transparent 44%),
+    linear-gradient(180deg, rgba(6, 13, 26, .82) 0%, rgba(11, 23, 42, .86) 100%) !important;
+  border-right: 1px solid rgba(0, 229, 255, .3) !important;
+  box-shadow: inset -1px 0 rgba(255, 255, 255, .06), 12px 0 42px rgba(0, 0, 0, .48) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
 }
 
 html[data-theme="cyber"] .cg-mobile-bar {
@@ -177,11 +181,13 @@ html[data-theme="cyber"] .drive-strip,
 html[data-theme="cyber"] .dashboard-card,
 html[data-theme="cyber"] .drive-file,
 html[data-theme="cyber"] .teacher-card {
-  background: rgba(15, 28, 48, .82) !important;
-  border: 1px solid rgba(0, 229, 255, .26) !important;
+  background: linear-gradient(155deg, rgba(18, 36, 66, .66), rgba(10, 21, 40, .74)) !important;
+  border: 1px solid rgba(0, 229, 255, .28) !important;
+  border-top-color: rgba(0, 229, 255, .44) !important;
   color: #F8FAFC !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, .36), inset 0 1px rgba(0, 229, 255, .12) !important;
-  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 16px 40px rgba(0, 0, 0, .42), 0 0 22px rgba(0, 229, 255, .07) !important;
+  -webkit-backdrop-filter: saturate(175%) blur(18px) !important;
+  backdrop-filter: saturate(175%) blur(18px) !important;
 }
 html[data-theme="cyber"] .meta-item {
   background: #0F1E36 !important;

@@ -54,14 +54,16 @@ html[data-public-theme="cyber"] {
 }
 
 html[data-public-theme="cyber"] body {
-  background-color: #060D1A !important;
+  background-color: #050B16 !important;
   background-image:
     linear-gradient(rgba(0, 229, 255, .04) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 229, 255, .04) 1px, transparent 1px),
-    radial-gradient(ellipse at 15% 0%, rgba(0, 229, 255, .14), transparent 45%),
-    radial-gradient(ellipse at 85% 90%, rgba(41, 121, 255, .16), transparent 45%),
-    linear-gradient(160deg, #060D1A 0%, #0B172A 100%) !important;
-  background-size: 42px 42px, 42px 42px, 100% 100%, 100% 100%, 100% 100% !important;
+    radial-gradient(circle at 14% 8%, rgba(0, 229, 255, .24), transparent 36%),
+    radial-gradient(circle at 86% 24%, rgba(41, 121, 255, .24), transparent 38%),
+    radial-gradient(circle at 50% 82%, rgba(124, 58, 237, .16), transparent 44%),
+    linear-gradient(160deg, #050B16 0%, #091529 55%, #0B1930 100%) !important;
+  background-size: 42px 42px, 42px 42px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
+  background-attachment: fixed !important;
   color: #F8FAFC !important;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
@@ -71,11 +73,13 @@ html[data-public-theme="cyber"] .published-wrap {
   color: #F8FAFC !important;
 }
 
-/* Header & Navigation */
+/* Header & Navigation (Frosted Glass) */
 html[data-public-theme="cyber"] .published-header:not(.header-transparent) {
-  background: rgba(7, 17, 34, .88) !important;
-  border-bottom: 1px solid rgba(0, 229, 255, .3) !important;
-  box-shadow: 0 10px 35px rgba(0, 0, 0, .45) !important;
+  background: rgba(6, 14, 30, .62) !important;
+  border-bottom: 1px solid rgba(0, 229, 255, .32) !important;
+  box-shadow: inset 0 -1px rgba(255, 255, 255, .06), 0 12px 36px rgba(0, 0, 0, .42) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
 }
 html[data-public-theme="cyber"] .ph-copy b {
   font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
@@ -86,9 +90,11 @@ html[data-public-theme="cyber"] .ph-copy small {
   color: #00E5FF !important;
 }
 html[data-public-theme="cyber"] .ph-nav {
-  background: rgba(15, 28, 48, .85) !important;
-  border: 1px solid rgba(0, 229, 255, .26) !important;
-  box-shadow: inset 0 1px rgba(0, 229, 255, .14), 0 8px 24px rgba(0, 0, 0, .3) !important;
+  background: rgba(14, 28, 52, .56) !important;
+  border: 1px solid rgba(0, 229, 255, .28) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .14), 0 8px 24px rgba(0, 0, 0, .28) !important;
+  -webkit-backdrop-filter: saturate(170%) blur(16px) !important;
+  backdrop-filter: saturate(170%) blur(16px) !important;
 }
 html[data-public-theme="cyber"] .ph-nav a {
   color: #CBD5E1 !important;
@@ -173,19 +179,30 @@ html[data-public-theme="cyber"] .published-wrap .digital-btn-main span {
 html[data-public-theme="cyber"] .published-wrap .digital-btn-ghost,
 html[data-public-theme="cyber"] .published-wrap .hero-btn-secondary {
   border-color: rgba(0, 229, 255, .42) !important;
-  background: rgba(15, 28, 48, .55) !important;
+  background: rgba(14, 28, 52, .45) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(12px) !important;
+  backdrop-filter: saturate(160%) blur(12px) !important;
   color: #F8FAFC !important;
+}
+html[data-public-theme="cyber"] .published-wrap .digital-chips span {
+  background: rgba(0, 229, 255, .1) !important;
+  border-color: rgba(0, 229, 255, .3) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
 }
 html[data-public-theme="cyber"] .published-wrap .digital-photo {
   border: 1px solid rgba(0, 229, 255, .45) !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, .55), 0 0 36px rgba(0, 229, 255, .18) !important;
 }
 html[data-public-theme="cyber"] .published-wrap .photo-label {
-  background: rgba(6, 13, 26, .82) !important;
-  border: 1px solid rgba(0, 229, 255, .32) !important;
+  background: rgba(6, 14, 30, .58) !important;
+  border: 1px solid rgba(0, 229, 255, .36) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .15) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(18px) !important;
+  backdrop-filter: saturate(180%) blur(18px) !important;
 }
 
-/* Stats, Sections, Cards, Grids */
+/* Stats, Sections, Cards, Grids (Dark Glassmorphism) */
 html[data-public-theme="cyber"] .published-wrap .school-live-stat,
 html[data-public-theme="cyber"] .published-wrap .preview-stats > div,
 html[data-public-theme="cyber"] .published-wrap .preview-card,
@@ -199,12 +216,13 @@ html[data-public-theme="cyber"] .contact-row,
 html[data-public-theme="cyber"] .teachers-empty,
 html[data-public-theme="cyber"] .news-empty,
 html[data-public-theme="cyber"] .agenda-empty {
-  background: rgba(15, 28, 48, .82) !important;
-  border: 1px solid rgba(0, 229, 255, .26) !important;
+  background: linear-gradient(155deg, rgba(18, 36, 66, .66), rgba(10, 21, 40, .74)) !important;
+  border: 1px solid rgba(0, 229, 255, .28) !important;
+  border-top-color: rgba(0, 229, 255, .44) !important;
   color: #F8FAFC !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, .4), inset 0 1px rgba(0, 229, 255, .12) !important;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 16px 40px rgba(0, 0, 0, .42), 0 0 22px rgba(0, 229, 255, .07) !important;
+  -webkit-backdrop-filter: saturate(175%) blur(18px) !important;
+  backdrop-filter: saturate(175%) blur(18px) !important;
 }
 
 html[data-public-theme="cyber"] .published-wrap .school-live-stat:hover,
@@ -212,7 +230,8 @@ html[data-public-theme="cyber"] .published-wrap .preview-card:hover,
 html[data-public-theme="cyber"] .public-teacher-card:hover,
 html[data-public-theme="cyber"] .public-news-card:hover {
   border-color: #00E5FF !important;
-  box-shadow: 0 18px 42px rgba(0, 229, 255, .14) !important;
+  background: linear-gradient(155deg, rgba(22, 46, 84, .76), rgba(12, 26, 48, .82)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 20px 46px rgba(0, 229, 255, .18) !important;
 }
 
 html[data-public-theme="cyber"] .public-info-grid > div,
