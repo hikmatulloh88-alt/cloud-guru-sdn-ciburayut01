@@ -10,8 +10,8 @@ function gdrive_connect_b64url(string $value): string {
 try {
     $userId = gdrive_user_id();
     if ($userId < 1) throw new RuntimeException('Akun tidak ditemukan. Login ulang.');
-    if (!defined('GOOGLE_DRIVE_CLIENT_ID') || !defined('GOOGLE_DRIVE_REDIRECT_URI') || !defined('GOOGLE_DRIVE_TOKEN_KEY') || GOOGLE_DRIVE_CLIENT_ID === '') {
-        throw new RuntimeException('Konfigurasi Google Drive di server belum lengkap.');
+    if (!function_exists('gdrive_is_configured') || !gdrive_is_configured()) {
+        throw new RuntimeException('Konfigurasi OAuth Google Drive di server (config/google_drive.php) belum diisi dengan Client ID, Client Secret, dan Token Key asli.');
     }
     global $pdo;
     $pdo->exec("CREATE TABLE IF NOT EXISTS google_drive_oauth_transactions (

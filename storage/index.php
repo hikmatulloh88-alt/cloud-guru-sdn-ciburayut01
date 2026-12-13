@@ -72,8 +72,11 @@ if (!isset($folders[$selected])) $selected = 'root_folder_id';
 
 $connection = null;
 $files = [];
+$oauthConfigured = function_exists('gdrive_is_configured') ? gdrive_is_configured() : true;
+$tokenBroken = false;
 try {
     if (!$schemaReady) throw new RuntimeException('Inisialisasi tabel Google Drive gagal.');
+    if (!$oauthConfigured) throw new RuntimeException('Konfigurasi Google Drive di server (config/google_drive.php) masih memakai nilai contoh/placeholder. Isi Client ID, Client Secret, dan Token Key asli terlebih dahulu.');
     if ($userId < 1) throw new RuntimeException('ID akun tidak terbaca. Keluar lalu masuk kembali.');
     $q = $pdo->prepare('SELECT * FROM google_drive_connections WHERE user_id=? LIMIT 1');
     $q->execute([$userId]);
@@ -91,6 +94,7 @@ try {
         }
     }
 } catch (Throwable $e) {
+    $tokenBroken = true;
     if ($error === '') $error = $e->getMessage();
     error_log('Cloud Guru storage: ' . $e->getMessage());
 }
@@ -161,7 +165,7 @@ function gdrive_file_icon(string $mime, bool $isFolder = false): string {
     if (strpos($mime, 'zip') !== false || strpos($mime, 'rar') !== false) return '🗜️';
     return '📄';
 }
-$isConnected = ($connection && !empty($connection['refresh_token_enc']));
+$isConnected = ($oauthConfigured && !$tokenBroken && $connection && !empty($connection['refresh_token_enc']));
 ?><!doctype html>
 <html lang="id">
 <head>

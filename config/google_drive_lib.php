@@ -13,6 +13,25 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
     throw new RuntimeException('Koneksi database PDO ($pdo) tidak tersedia dari config/config.php.');
 }
 
+function gdrive_is_placeholder(string $val): bool {
+    $v = strtoupper(trim($val));
+    if ($v === '') return true;
+    foreach (['YOUR_', 'SET_THIS', 'GENERATE_RANDOM', 'ISI_CLIENT', 'ISI_TOKEN', 'ISI_SECRET', 'CHANGE_THIS'] as $prefix) {
+        if (strpos($v, $prefix) === 0) return true;
+    }
+    return false;
+}
+
+function gdrive_is_configured(): bool {
+    if (!defined('GOOGLE_DRIVE_CLIENT_ID') || !defined('GOOGLE_DRIVE_CLIENT_SECRET') || !defined('GOOGLE_DRIVE_REDIRECT_URI') || !defined('GOOGLE_DRIVE_TOKEN_KEY')) {
+        return false;
+    }
+    if (gdrive_is_placeholder((string)GOOGLE_DRIVE_CLIENT_ID)) return false;
+    if (gdrive_is_placeholder((string)GOOGLE_DRIVE_CLIENT_SECRET)) return false;
+    if (gdrive_is_placeholder((string)GOOGLE_DRIVE_TOKEN_KEY)) return false;
+    return trim((string)GOOGLE_DRIVE_REDIRECT_URI) !== '';
+}
+
 function gdrive_user_id(): int {
     foreach (['user_id','id_user','guru_id','id_guru','id'] as $key) {
         if (isset($_SESSION[$key]) && is_numeric($_SESSION[$key])) return (int)$_SESSION[$key];
