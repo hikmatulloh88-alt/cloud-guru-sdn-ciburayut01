@@ -26,6 +26,9 @@ $error = '';
 try {
     $userId = (int) gdrive_user_id();
     if ($userId < 1) throw new RuntimeException('Identitas akun tidak ditemukan. Login ulang lalu hubungkan Google Drive.');
+    if (!function_exists('gdrive_is_admin') || !gdrive_is_admin()) {
+        throw new RuntimeException('Hanya Admin Sekolah yang dapat menghubungkan Master Google Drive.');
+    }
     gdrive_callback_ensure_table();
     if (!empty($_GET['error'])) throw new RuntimeException('Google membatalkan koneksi: ' . preg_replace('/[^a-zA-Z0-9_ -]/', '', (string) $_GET['error']));
     $code = trim((string) ($_GET['code'] ?? ''));
@@ -77,13 +80,21 @@ try {
     }
 
     // Ensure the live database schema is migrated before token persistence.
-    // This repairs older installs missing token expiry columns before INSERT/UPDATE.
     gdrive_require_tables();
-    gdrive_store_tokens($userId, $tokens);
+    $prevMaster = gdrive_master_connection();
+    $prevEmail = strtolower(trim((string)($prevMaster['google_email'] ?? '')));
+
+    gdrive_store_tokens($userId, $tokens, true);
     $about = gdrive_about($userId);
     $googleEmail = (string)($about['user']['emailAddress'] ?? '');
     $googleName = (string)($about['user']['displayName'] ?? '');
     $pdo->prepare('UPDATE google_drive_connections SET google_email = ?, google_name = ? WHERE user_id = ?')->execute([$googleEmail, $googleName, $userId]);
+
+    /* Jika akun Master Drive diganti (mis. dari belajar.id ke emateoff@gmail.com), reset ID folder lama agar dibuat ulang di akun Drive baru. */
+    if ($prevEmail === '' || $prevEmail !== strtolower(trim($googleEmail))) {
+        $pdo->exec('UPDATE google_drive_connections SET school_root_folder_id = NULL, root_folder_id = NULL, administrasi_folder_id = NULL, perencanaan_folder_id = NULL, asesmen_folder_id = NULL');
+    }
+
     gdrive_ensure_structure($userId);
     $pdo->prepare('DELETE FROM google_drive_oauth_transactions WHERE id = ? AND user_id = ?')->execute([(int)$transaction['id'], $userId]);
     header('Location: /storage/index.php?gdrive=connected', true, 302);

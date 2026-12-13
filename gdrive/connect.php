@@ -10,6 +10,10 @@ function gdrive_connect_b64url(string $value): string {
 try {
     $userId = gdrive_user_id();
     if ($userId < 1) throw new RuntimeException('Akun tidak ditemukan. Login ulang.');
+    if (!function_exists('gdrive_is_admin') || !gdrive_is_admin()) {
+        http_response_code(403);
+        throw new RuntimeException('Penghubungan akun Master Google Drive hanya dilakukan oleh Admin Sekolah.');
+    }
     if (!function_exists('gdrive_is_configured') || !gdrive_is_configured()) {
         throw new RuntimeException('Konfigurasi OAuth Google Drive di server (config/google_drive.php) belum diisi dengan Client ID, Client Secret, dan Token Key asli.');
     }
@@ -47,7 +51,11 @@ try {
     header('Location: https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params), true, 302);
     exit;
 } catch (Throwable $e) {
-    error_log('Google Drive connect: '.$e->getMessage());
-    http_response_code(500);
-    echo '<p>Google Drive belum bisa dihubungkan. Periksa konfigurasi server dan coba lagi.</p><p><a href="/storage/index.php">Kembali</a></p>';
+    error_log('Google Drive connect: ' . $e->getMessage());
+    if (http_response_code() < 400) {
+        http_response_code(500);
+    }
+    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Koneksi Google Drive</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:48px auto;padding:0 18px"><h2>Google Drive belum bisa dihubungkan</h2><p>'
+        . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
+        . '</p><p><a href="/storage/index.php">Kembali ke Penyimpanan Saya</a></p></body></html>';
 }

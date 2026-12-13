@@ -71,6 +71,9 @@ $selected = (string)($_GET['folder'] ?? 'root_folder_id');
 if (!isset($folders[$selected])) $selected = 'root_folder_id';
 
 $connection = null;
+$masterEmail = '';
+$driveMode = 'none';
+$isDriveAdmin = function_exists('gdrive_is_admin') ? gdrive_is_admin() : false;
 $files = [];
 $oauthConfigured = function_exists('gdrive_is_configured') ? gdrive_is_configured() : true;
 $tokenBroken = false;
@@ -78,14 +81,13 @@ try {
     if (!$schemaReady) throw new RuntimeException('Inisialisasi tabel Google Drive gagal.');
     if (!$oauthConfigured) throw new RuntimeException('Konfigurasi Google Drive di server (config/google_drive.php) masih memakai nilai contoh/placeholder. Isi Client ID, Client Secret, dan Token Key asli terlebih dahulu.');
     if ($userId < 1) throw new RuntimeException('ID akun tidak terbaca. Keluar lalu masuk kembali.');
-    $q = $pdo->prepare('SELECT * FROM google_drive_connections WHERE user_id=? LIMIT 1');
-    $q->execute([$userId]);
-    $connection = $q->fetch(PDO::FETCH_ASSOC) ?: null;
-    if ($connection && !empty($connection['refresh_token_enc'])) {
+    $eff = gdrive_effective_connection($userId);
+    $driveMode = (string)($eff['mode'] ?? 'none');
+    $masterEmail = (string)($eff['email'] ?? '');
+    if (!empty($eff['connected'])) {
         gdrive_ensure_structure($userId);
-        $q = $pdo->prepare('SELECT * FROM google_drive_connections WHERE user_id=? LIMIT 1');
-        $q->execute([$userId]);
-        $connection = $q->fetch(PDO::FETCH_ASSOC) ?: $connection;
+        $effAfter = gdrive_effective_connection($userId);
+        $connection = $effAfter['user_row'] ?? null;
         $parent = $connection[$selected] ?? '';
         if ($parent) {
             $query = "'" . str_replace("'", "\\'", $parent) . "' in parents and trashed=false";
@@ -165,7 +167,7 @@ function gdrive_file_icon(string $mime, bool $isFolder = false): string {
     if (strpos($mime, 'zip') !== false || strpos($mime, 'rar') !== false) return '🗜️';
     return '📄';
 }
-$isConnected = ($oauthConfigured && !$tokenBroken && $connection && !empty($connection['refresh_token_enc']));
+$isConnected = ($oauthConfigured && !$tokenBroken && $driveMode !== 'none' && $connection && !empty($connection['root_folder_id']));
 ?><!doctype html>
 <html lang="id">
 <head>
@@ -417,15 +419,19 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
       </span>
       <div>
-        <strong>Koneksi Google Drive</strong>
+        <strong>Penampungan Google Drive Sekolah</strong>
         <?php if ($isConnected): ?>
-          <span class="status-pill">Terhubung<?= !empty($connection['google_email']) ? ' · ' . h($connection['google_email']) : '' ?></span>
+          <span class="status-pill">Terhubung ke Drive Pusat<?= $masterEmail !== '' ? ' · ' . h($masterEmail) : '' ?></span>
+        <?php elseif ($isDriveAdmin): ?>
+          <span class="status-pill disconnected">Belum terhubung — Admin perlu menghubungkan akun Drive pusat 1× saja</span>
         <?php else: ?>
-          <span class="status-pill disconnected">Belum terhubung — Hubungkan untuk mulai mengunggah</span>
+          <span class="status-pill disconnected">Penyimpanan pusat sekolah belum diaktifkan oleh Admin</span>
         <?php endif; ?>
       </div>
     </div>
-    <a class="btn" href="/gdrive/connect.php"><?= $isConnected ? 'Hubungkan Ulang' : 'Hubungkan Google Drive' ?></a>
+    <?php if ($isDriveAdmin): ?>
+      <a class="btn" href="/gdrive/connect.php"><?= $isConnected ? 'Ganti / Hubungkan Ulang Drive Pusat' : 'Hubungkan Master Google Drive' ?></a>
+    <?php endif; ?>
   </section>
 
   <div class="alerts" aria-live="polite">

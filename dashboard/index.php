@@ -27,14 +27,37 @@ $hariMap = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 $bulanMap = [1=>'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 $tanggalIndo = $hariMap[(int)date('w')] . ', ' . date('j') . ' ' . $bulanMap[(int)date('n')] . ' ' . date('Y');
 
-// Safe read-only check of Google Drive connection status
+// Safe read-only check of Master / Personal Google Drive connection status
 $driveConnected = false;
 $driveEmail = '';
+$driveConfigValid = true;
 try {
-    if ($userId > 0 && isset($pdo) && $pdo instanceof PDO) {
-        $st = $pdo->prepare('SELECT google_email, refresh_token_enc FROM google_drive_connections WHERE user_id = ? LIMIT 1');
-        $st->execute([$userId]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
+    $gdCfg = dirname(__DIR__) . '/config/google_drive.php';
+    if (!is_file($gdCfg)) {
+        $driveConfigValid = false;
+    } else {
+        require_once $gdCfg;
+        $cid = defined('GOOGLE_DRIVE_CLIENT_ID') ? strtoupper(trim((string)GOOGLE_DRIVE_CLIENT_ID)) : '';
+        $csec = defined('GOOGLE_DRIVE_CLIENT_SECRET') ? strtoupper(trim((string)GOOGLE_DRIVE_CLIENT_SECRET)) : '';
+        $tkey = defined('GOOGLE_DRIVE_TOKEN_KEY') ? strtoupper(trim((string)GOOGLE_DRIVE_TOKEN_KEY)) : '';
+        foreach ([$cid, $csec, $tkey] as $chkVal) {
+            if ($chkVal === '' || strpos($chkVal, 'YOUR_') === 0 || strpos($chkVal, 'SET_THIS') === 0 || strpos($chkVal, 'GENERATE_RANDOM') === 0 || strpos($chkVal, 'ISI_') === 0) {
+                $driveConfigValid = false;
+                break;
+            }
+        }
+    }
+    if ($driveConfigValid && $userId > 0 && isset($pdo) && $pdo instanceof PDO) {
+        $colsGd = $pdo->query('SHOW COLUMNS FROM google_drive_connections')->fetchAll(PDO::FETCH_COLUMN);
+        $hasMasterCol = in_array('is_master', $colsGd, true);
+        if ($hasMasterCol) {
+            $st = $pdo->query("SELECT google_email, refresh_token_enc FROM google_drive_connections WHERE refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY is_master DESC, (user_id = 1) DESC, id ASC LIMIT 1");
+            $row = $st ? $st->fetch(PDO::FETCH_ASSOC) : false;
+        } else {
+            $st = $pdo->prepare("SELECT google_email, refresh_token_enc FROM google_drive_connections WHERE (user_id = ? OR user_id = 1) AND refresh_token_enc IS NOT NULL AND refresh_token_enc <> '' ORDER BY (user_id = 1) DESC LIMIT 1");
+            $st->execute([$userId]);
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+        }
         if ($row && !empty($row['refresh_token_enc'])) {
             $driveConnected = true;
             $driveEmail = (string)($row['google_email'] ?? '');
@@ -220,22 +243,25 @@ function dash_e($v): string {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
         </div>
         <div>
-          <div class="drive-strip-title">Integrasi Google Drive Guru</div>
+          <div class="drive-strip-title">Penampungan Google Drive Sekolah</div>
           <div class="drive-strip-sub">
             <?php if ($driveConnected): ?>
               <span class="status-dot ok"></span>
-              <span>Terhubung<?= $driveEmail !== '' ? ' sebagai <strong>' . dash_e($driveEmail) . '</strong>' : '' ?> — Siap menyimpan dokumen</span>
+              <span>Terhubung ke Drive Pusat<?= $driveEmail !== '' ? ' (<strong>' . dash_e($driveEmail) . '</strong>)' : '' ?> — Folder pribadi guru siap dipakai</span>
+            <?php elseif ($isAdmin): ?>
+              <span class="status-dot warn"></span>
+              <span>Belum terhubung — Hubungkan 1× akun Master Google Drive sekolah Anda</span>
             <?php else: ?>
               <span class="status-dot warn"></span>
-              <span>Belum terhubung — Hubungkan akun Google Drive Anda untuk mulai menyimpan dokumen</span>
+              <span>Penyimpanan pusat belum diaktifkan oleh Admin Sekolah</span>
             <?php endif; ?>
           </div>
         </div>
       </div>
       <?php if ($driveConnected): ?>
         <a class="strip-btn connected" href="/storage/index.php">Buka Penyimpanan →</a>
-      <?php else: ?>
-        <a class="strip-btn connect" href="/gdrive/connect.php">Hubungkan Google Drive</a>
+      <?php elseif ($isAdmin): ?>
+        <a class="strip-btn connect" href="/gdrive/connect.php">Hubungkan Master Drive</a>
       <?php endif; ?>
     </section>
 

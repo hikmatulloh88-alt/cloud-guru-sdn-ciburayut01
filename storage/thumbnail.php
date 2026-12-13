@@ -13,11 +13,9 @@ try {
         exit;
     }
 
-    global $pdo;
-    $stmt = $pdo->prepare('SELECT * FROM google_drive_connections WHERE user_id = ? LIMIT 1');
-    $stmt->execute([$uid]);
-    $connection = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$connection || empty($connection['refresh_token_enc'])) {
+    $eff = gdrive_effective_connection($uid);
+    $connection = $eff['user_row'] ?? null;
+    if (!$eff['connected'] || !$connection) {
         http_response_code(404);
         exit;
     }
