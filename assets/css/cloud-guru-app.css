@@ -175,12 +175,38 @@ html[data-theme="cyber"] .panel,
 html[data-theme="cyber"] .status-card,
 html[data-theme="cyber"] .drive-strip,
 html[data-theme="cyber"] .dashboard-card,
-html[data-theme="cyber"] .drive-file {
+html[data-theme="cyber"] .drive-file,
+html[data-theme="cyber"] .teacher-card {
   background: rgba(15, 28, 48, .82) !important;
   border: 1px solid rgba(0, 229, 255, .26) !important;
   color: #F8FAFC !important;
   box-shadow: 0 14px 36px rgba(0, 0, 0, .36), inset 0 1px rgba(0, 229, 255, .12) !important;
   backdrop-filter: blur(14px);
+}
+html[data-theme="cyber"] .meta-item {
+  background: #0F1E36 !important;
+  border-color: rgba(0, 229, 255, .24) !important;
+  color: #F8FAFC !important;
+}
+html[data-theme="cyber"] .meta-item small,
+html[data-theme="cyber"] .tc-details,
+html[data-theme="cyber"] .tc-details span strong {
+  color: #CBD5E1 !important;
+}
+html[data-theme="cyber"] .tc-pos,
+html[data-theme="cyber"] .my-role {
+  color: #00E5FF !important;
+}
+html[data-theme="cyber"] .notice-info {
+  background: rgba(15, 30, 54, .9) !important;
+  border-color: rgba(0, 229, 255, .36) !important;
+  color: #E2E8F0 !important;
+}
+html[data-theme="cyber"] .tbl-actions a,
+html[data-theme="cyber"] .tbl-actions button {
+  background: #0F1E36 !important;
+  color: #F8FAFC !important;
+  border-color: rgba(0, 229, 255, .3) !important;
 }
 html[data-theme="cyber"] .dashboard-card:hover,
 html[data-theme="cyber"] .drive-file:hover {

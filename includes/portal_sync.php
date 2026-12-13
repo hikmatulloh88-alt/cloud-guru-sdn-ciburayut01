@@ -281,6 +281,45 @@ if (!function_exists('cg_ensure_personal_folders')) {
     }
 }
 
+if (!function_exists('cg_connect_absensi_db')) {
+    /**
+     * Hubungkan ke database /absensi_sd (SICIBU) secara aman bila tersedia,
+     * tanpa mematikan skrip jika file lokal belum dikonfigurasi.
+     */
+    function cg_connect_absensi_db()
+    {
+        global $koneksi;
+        if (isset($koneksi) && $koneksi instanceof mysqli) {
+            return $koneksi;
+        }
+
+        $absDbFile = dirname(__DIR__) . '/absensi_sd/config/database.php';
+        if (!is_file($absDbFile)) {
+            return null;
+        }
+
+        $absLocal = dirname(__DIR__) . '/absensi_sd/config/database.local.php';
+        $hasEnv = (getenv('ABSENSI_DB_NAME') && getenv('ABSENSI_DB_USER')) || (getenv('DB_NAME') && getenv('DB_USER'));
+        $rawSnippet = @file_get_contents($absDbFile);
+        $isWrapperOnly = is_string($rawSnippet) && strpos($rawSnippet, 'fallback wrapper untuk modul Cloud Guru') !== false;
+
+        if ($isWrapperOnly && !$hasEnv && !is_file($absLocal)) {
+            return null;
+        }
+
+        try {
+            require_once $absDbFile;
+            if (isset($koneksi) && $koneksi instanceof mysqli) {
+                return $koneksi;
+            }
+        } catch (Throwable $e) {
+            error_log('cg_connect_absensi_db: ' . $e->getMessage());
+        }
+
+        return null;
+    }
+}
+
 if (!function_exists('cg_hydrate_session_from_absensi')) {
     /**
      * Jika pengguna masuk lebih dulu lewat /absensi_sd/login.php (SICIBU) lalu
@@ -341,13 +380,7 @@ if (!function_exists('cg_hydrate_session_from_absensi')) {
             }
 
             // Belum ada di Cloud Guru: cek database Absensi bila tersedia
-            $absDbConfigReady = (getenv('ABSENSI_DB_NAME') || getenv('DB_NAME') || is_file(dirname(__DIR__) . '/absensi_sd/config/database.local.php'));
-            if (!($koneksi instanceof mysqli) && $absDbConfigReady) {
-                $absDbFile = dirname(__DIR__) . '/absensi_sd/config/database.php';
-                if (is_file($absDbFile)) {
-                    require_once $absDbFile;
-                }
-            }
+            $koneksi = cg_connect_absensi_db();
 
             if ($koneksi instanceof mysqli) {
                 $absCols = [];

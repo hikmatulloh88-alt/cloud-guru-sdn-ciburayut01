@@ -14,6 +14,10 @@ deployment:
     - /bin/cp auth/logout.php $DEPLOYPATH/auth/logout.php
     - /bin/mkdir -p $DEPLOYPATH/admin/tampilan
     - /bin/cp admin/tampilan/upload_page_image.php $DEPLOYPATH/admin/tampilan/upload_page_image.php
+    - /bin/mkdir -p $DEPLOYPATH/admin/guru
+    - /bin/cp admin/guru/index.php $DEPLOYPATH/admin/guru/index.php
+    - /bin/mkdir -p $DEPLOYPATH/guru
+    - /bin/cp guru/index.php $DEPLOYPATH/guru/index.php
     - /bin/mkdir -p $DEPLOYPATH/ai-studio
     - /bin/cp ai-studio/index.php $DEPLOYPATH/ai-studio/index.php
     - /bin/cp ai-studio/_helpers.php $DEPLOYPATH/ai-studio/_helpers.php
