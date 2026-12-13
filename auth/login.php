@@ -15,6 +15,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 require_once __DIR__ . '/../config/database.php'; // $pdo = DB Cloud Guru
 require_once __DIR__ . '/../absensi_sd/config/database.php'; // $koneksi = DB Absensi
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/portal_sync.php';
 
 function login_safe_next(): string
 {
@@ -31,226 +32,25 @@ function login_safe_next(): string
     return $next;
 }
 
-if (!empty($_SESSION['user_id'])) {
-    header('Location: ' . login_safe_next(), true, 302);
-    exit;
+if (!empty($_SESSION['user_id']) || !empty($_SESSION['username'])) {
+    if (!empty($_SESSION['username']) && empty($_SESSION['cg_portal_synced'])) {
+        cg_hydrate_session_from_absensi();
+    }
+    $currRole = strtolower(trim((string)($_SESSION['role'] ?? '')));
+    if (in_array($currRole, ['siswa', 'student', 'murid', 'peserta didik'], true)) {
+        header('Location: /absensi_sd/modules/portal_siswa/', true, 302);
+        exit;
+    }
+    if (!empty($_SESSION['cg_portal_user_id']) || !empty($_SESSION['user_id'])) {
+        header('Location: ' . login_safe_next(), true, 302);
+        exit;
+    }
 }
 
 $loginCsrf = cloudguru_csrf_token();
 
 function e($v): string {
     return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-}
-
-function table_exists(PDO $pdo, string $table): bool {
-    try {
-        $st = $pdo->prepare(
-            "SELECT COUNT(*) FROM information_schema.TABLES
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?"
-        );
-        $st->execute([$table]);
-        return (int)$st->fetchColumn() > 0;
-    } catch (Throwable $e) {
-        return false;
-    }
-}
-
-function table_columns(PDO $pdo, string $table): array {
-    $cols = [];
-    try {
-        $st = $pdo->query("SHOW COLUMNS FROM `$table`");
-        foreach ($st ?: [] as $r) {
-            $cols[(string)$r['Field']] = true;
-        }
-    } catch (Throwable $e) {}
-    return $cols;
-}
-
-function ensure_portal_users(PDO $pdo): array {
-    if (!table_exists($pdo, 'users')) {
-        $pdo->exec("
-            CREATE TABLE users (
-                id_user INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                username VARCHAR(100) NOT NULL UNIQUE,
-                password VARCHAR(255) NOT NULL,
-                nama VARCHAR(150) NOT NULL,
-                role VARCHAR(30) NOT NULL DEFAULT 'Guru',
-                id_guru INT NULL,
-                id_siswa INT NULL,
-                status VARCHAR(30) NOT NULL DEFAULT 'Aktif',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                KEY idx_users_guru (id_guru)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-        ");
-    }
-    return table_columns($pdo, 'users');
-}
-
-function portal_role(string $role): string {
-    $role = strtolower(trim($role));
-    if ($role === 'admin' || $role === 'administrator') return 'Admin';
-    if ($role === 'operator') return 'Operator';
-    if ($role === 'siswa' || $role === 'student' || $role === 'murid') return 'Siswa';
-    return 'Guru';
-}
-
-function sync_portal_user(PDO $pdo, array $absUser): array {
-    $cols = ensure_portal_users($pdo);
-
-    $username = (string)$absUser['username'];
-    $name = (string)($absUser['nama'] ?? $username);
-    $role = portal_role((string)($absUser['role'] ?? 'Guru'));
-    $status = (string)($absUser['status'] ?? 'Aktif');
-    $passwordHash = (string)($absUser['password'] ?? '');
-    $idGuru = isset($absUser['id_guru']) && $absUser['id_guru'] !== null
-        ? (int)$absUser['id_guru'] : null;
-    $idSiswa = isset($absUser['id_siswa']) && $absUser['id_siswa'] !== null
-        ? (int)$absUser['id_siswa'] : null;
-
-    $st = $pdo->prepare("SELECT * FROM users WHERE username = ? LIMIT 1");
-    $st->execute([$username]);
-    $local = $st->fetch(PDO::FETCH_ASSOC);
-
-    if ($local) {
-        $sets = [];
-        $params = [];
-
-        if (isset($cols['password']) && $passwordHash !== '') {
-            $sets[] = 'password = ?'; $params[] = $passwordHash;
-        }
-        if (isset($cols['nama'])) {
-            $sets[] = 'nama = ?'; $params[] = $name;
-        } elseif (isset($cols['name'])) {
-            $sets[] = 'name = ?'; $params[] = $name;
-        }
-        if (isset($cols['role'])) { $sets[] = 'role = ?'; $params[] = $role; }
-        if (isset($cols['status'])) { $sets[] = 'status = ?'; $params[] = $status; }
-        if (isset($cols['id_guru'])) { $sets[] = 'id_guru = ?'; $params[] = $idGuru; }
-        if (isset($cols['id_siswa'])) { $sets[] = 'id_siswa = ?'; $params[] = $idSiswa; }
-
-        $idCol = isset($cols['id_user']) ? 'id_user' : (isset($cols['id']) ? 'id' : null);
-        if ($sets && $idCol) {
-            $params[] = (int)$local[$idCol];
-            $pdo->prepare("UPDATE users SET ".implode(', ', $sets)." WHERE `$idCol` = ? LIMIT 1")
-                ->execute($params);
-        }
-        $localId = (int)$local[$idCol];
-    } else {
-        $fields = [];
-        $marks = [];
-        $params = [];
-
-        if (isset($cols['username'])) { $fields[]='username'; $marks[]='?'; $params[]=$username; }
-        if (isset($cols['password'])) { $fields[]='password'; $marks[]='?'; $params[]=$passwordHash; }
-        if (isset($cols['nama'])) { $fields[]='nama'; $marks[]='?'; $params[]=$name; }
-        elseif (isset($cols['name'])) { $fields[]='name'; $marks[]='?'; $params[]=$name; }
-        if (isset($cols['role'])) { $fields[]='role'; $marks[]='?'; $params[]=$role; }
-        if (isset($cols['status'])) { $fields[]='status'; $marks[]='?'; $params[]=$status; }
-        if (isset($cols['id_guru'])) { $fields[]='id_guru'; $marks[]='?'; $params[]=$idGuru; }
-        if (isset($cols['id_siswa'])) { $fields[]='id_siswa'; $marks[]='?'; $params[]=$idSiswa; }
-
-        if (!$fields) {
-            throw new RuntimeException('Struktur tabel users Cloud Guru tidak dapat digunakan.');
-        }
-
-        $pdo->prepare(
-            "INSERT INTO users (`".implode('`,`', $fields)."`) VALUES (".implode(',', $marks).")"
-        )->execute($params);
-
-        $localId = (int)$pdo->lastInsertId();
-    }
-
-    return ['id' => $localId, 'name' => $name, 'role' => $role, 'id_guru' => $idGuru, 'id_siswa' => $idSiswa];
-}
-
-function sync_teacher_profile(PDO $pdo, int $portalUserId, ?int $idGuru, string $name): void {
-    if (!$idGuru || !table_exists($pdo, 'teachers')) return;
-
-    $cols = table_columns($pdo, 'teachers');
-    if (!isset($cols['user_id'])) return;
-
-    // Ambil data guru dari database absensi untuk menyamakan profil portal.
-    global $koneksi;
-    $guru = null;
-    $st = mysqli_prepare($koneksi, "SELECT * FROM guru WHERE id_guru = ? LIMIT 1");
-    if ($st) {
-        mysqli_stmt_bind_param($st, 'i', $idGuru);
-        mysqli_stmt_execute($st);
-        $rs = mysqli_stmt_get_result($st);
-        $guru = $rs ? mysqli_fetch_assoc($rs) : null;
-        mysqli_stmt_close($st);
-    }
-    if (!$guru) return;
-
-    $existing = null;
-    $st = $pdo->prepare("SELECT * FROM teachers WHERE user_id = ? LIMIT 1");
-    $st->execute([$portalUserId]);
-    $existing = $st->fetch(PDO::FETCH_ASSOC);
-
-    if (!$existing) {
-        // Jika belum tertaut, cari berdasarkan NIP atau nama.
-        if (isset($cols['nip']) && !empty($guru['nip'])) {
-            $st = $pdo->prepare("SELECT * FROM teachers WHERE nip = ? LIMIT 1");
-            $st->execute([(string)$guru['nip']]);
-            $existing = $st->fetch(PDO::FETCH_ASSOC);
-        }
-        if (!$existing) {
-            $st = $pdo->prepare("SELECT * FROM teachers WHERE name = ? LIMIT 1");
-            $st->execute([$name]);
-            $existing = $st->fetch(PDO::FETCH_ASSOC);
-        }
-    }
-
-    $data = [];
-    if (isset($cols['user_id'])) $data['user_id'] = $portalUserId;
-    if (isset($cols['name'])) $data['name'] = (string)($guru['nama'] ?? $name);
-    if (isset($cols['nip'])) $data['nip'] = (string)($guru['nip'] ?? '');
-    if (isset($cols['nuptk'])) $data['nuptk'] = (string)($guru['nuptk'] ?? '');
-    if (isset($cols['position'])) $data['position'] = (string)($guru['jabatan'] ?? 'Guru');
-    if (isset($cols['subject'])) $data['subject'] = (string)($guru['mapel'] ?? $guru['mata_pelajaran'] ?? '');
-    if (isset($cols['email']) && isset($guru['email'])) $data['email'] = (string)$guru['email'];
-    if (isset($cols['phone'])) {
-        $phone = $guru['hp'] ?? $guru['telepon'] ?? $guru['no_hp'] ?? '';
-        $data['phone'] = (string)$phone;
-    }
-
-    if ($existing && isset($existing['id'])) {
-        $sets=[]; $params=[];
-        foreach ($data as $k=>$v) { $sets[]="`$k`=?"; $params[]=$v; }
-        if ($sets) {
-            $params[]=(int)$existing['id'];
-            $pdo->prepare("UPDATE teachers SET ".implode(',', $sets)." WHERE id=? LIMIT 1")->execute($params);
-        }
-    } else {
-        if (!$data) return;
-        $fields=array_keys($data);
-        $pdo->prepare(
-            "INSERT INTO teachers (`".implode('`,`',$fields)."`) VALUES (".implode(',',array_fill(0,count($fields),'?')).")"
-        )->execute(array_values($data));
-    }
-}
-
-function ensure_personal_folders(PDO $pdo, int $portalUserId): void {
-    if (!table_exists($pdo, 'storage_folders')) return;
-
-    $cols = table_columns($pdo, 'storage_folders');
-    if (!isset($cols['user_id']) || !isset($cols['folder_name'])) return;
-
-    $required = ['Administrasi Guru', 'Perencanaan', 'Asesmen'];
-    foreach ($required as $i => $folderName) {
-        $st = $pdo->prepare("SELECT id FROM storage_folders WHERE user_id=? AND folder_name=? LIMIT 1");
-        $st->execute([$portalUserId, $folderName]);
-        if (!$st->fetchColumn()) {
-            $fields=['user_id','folder_name'];
-            $values=[$portalUserId,$folderName];
-            if (isset($cols['parent_id'])) { $fields[]='parent_id'; $values[]=null; }
-            if (isset($cols['sort_order'])) { $fields[]='sort_order'; $values[]=$i+1; }
-            $pdo->prepare(
-                "INSERT INTO storage_folders (`".implode('`,`',$fields)."`) VALUES (".implode(',',array_fill(0,count($fields),'?')).")"
-            )->execute($values);
-        }
-    }
 }
 
 $error = '';
@@ -319,22 +119,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif (!$ok) {
                     $error = 'Username atau password salah.';
                 } else {
-                    $portal = sync_portal_user($pdo, $absUser);
-                    sync_teacher_profile($pdo, (int)$portal['id'], $portal['id_guru'], (string)$portal['name']);
-                    ensure_personal_folders($pdo, (int)$portal['id']);
+                    $resolvedRole = cg_portal_role((string)($absUser['role'] ?? 'Guru'));
+                    if ($resolvedRole === 'Siswa') {
+                        $error = 'Akun Siswa tidak memiliki akses ke Cloud Guru. Silakan masuk melalui Aplikasi Absensi (Portal Siswa).';
+                    } else {
+                        $portal = cg_sync_portal_user($pdo, $absUser);
+                        cg_sync_teacher_profile($pdo, (int)$portal['id'], $portal['id_guru'], (string)$portal['name'], $koneksi);
+                        cg_ensure_personal_folders($pdo, (int)$portal['id']);
 
-                    session_regenerate_id(true);
-                    $_SESSION['user_id'] = (int)$portal['id'];
-                    $_SESSION['user_name'] = (string)$portal['name'];
-                    $_SESSION['username'] = $username;
-                    $_SESSION['role'] = (string)$portal['role'];
-                    $_SESSION['id_guru'] = $portal['id_guru'];
-                    $_SESSION['id_siswa'] = $portal['id_siswa'];
-                    $_SESSION['absensi_user_id'] = isset($absUser['id_user']) ? (int)$absUser['id_user'] : null;
-                    $_SESSION['login_user'] = true;
+                        session_regenerate_id(true);
+                        $_SESSION['user_id'] = (int)$portal['id'];
+                        $_SESSION['cg_portal_user_id'] = (int)$portal['id'];
+                        $_SESSION['cg_portal_synced'] = true;
+                        $_SESSION['user_name'] = (string)$portal['name'];
+                        $_SESSION['nama_user'] = (string)$portal['name'];
+                        $_SESSION['username'] = $username;
+                        $_SESSION['role'] = (string)$portal['role'];
+                        $_SESSION['id_guru'] = $portal['id_guru'];
+                        $_SESSION['id_siswa'] = $portal['id_siswa'];
+                        $_SESSION['school_id'] = isset($absUser['school_id']) ? max(1, (int)$absUser['school_id']) : 1;
+                        $_SESSION['absensi_user_id'] = isset($absUser['id_user']) ? (int)$absUser['id_user'] : null;
+                        $_SESSION['login_user'] = true;
 
-                    header('Location: ' . login_safe_next(), true, 303);
-                    exit;
+                        header('Location: ' . login_safe_next(), true, 303);
+                        exit;
+                    }
                 }
             }
         } catch (Throwable $e) {
@@ -350,6 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Masuk — Cloud Guru SDN Ciburayut 01</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -405,6 +215,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <button id="loginSubmit" class="btn primary full" type="submit">Masuk ke Cloud Guru</button>
       </form>
+      <p style="margin-top:14px;text-align:center;font-size:12.5px">
+        Siswa atau ingin langsung ke Absensi &amp; e-Rapor? <a href="/absensi_sd/login.php" style="color:#1d4ed8;font-weight:700;text-decoration:none">Masuk via SICIBU →</a>
+      </p>
     </div>
     <p class="login-caption">Koneksi terenkripsi · Portal Administrasi Guru SDN Ciburayut 01</p>
   </section>

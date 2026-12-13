@@ -75,6 +75,9 @@ $status = $fatal > 0 ? 'attention' : 'healthy';
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cloud Guru — Kesehatan Sistem</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<script src="/assets/js/cg-theme.js?v=1"></script>
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f7fb}
 *{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px}
@@ -95,7 +98,10 @@ small{color:#64748b}.event{font-weight:700}.fatal{color:#b91c1c}.php{color:#a162
 <div class="wrap">
   <div class="top">
     <div><h1>🩺 Kesehatan Sistem</h1><div class="muted">Cloud Guru Self-Healing V1</div></div>
-    <div class="badge <?= $status === 'attention' ? 'attention' : '' ?>">● <?= $status === 'attention' ? 'Perlu perhatian' : 'Sistem sehat' ?></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="badge <?= $status === 'attention' ? 'attention' : '' ?>">● <?= $status === 'attention' ? 'Perlu perhatian' : 'Sistem sehat' ?></div>
+      <a class="outline-btn" href="/dashboard/index.php" style="display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;text-decoration:none;font-size:13px;font-weight:700">← Kembali ke Dashboard</a>
+    </div>
   </div>
 
   <div class="notice">
@@ -112,10 +118,11 @@ small{color:#64748b}.event{font-weight:700}.fatal{color:#b91c1c}.php{color:#a162
   <div class="card section">
     <h2>🤖 AI Analyzer</h2>
     <p class="muted">Menganalisis error terbaru dan menghasilkan usulan patch. <b>Tidak mengubah file.</b></p>
-    <form method="post" action="ai_analyzer.php">
+    <form id="aiAnalyzeForm" method="post" action="ai_analyzer.php">
       <input type="hidden" name="token" value="<?= htmlspecialchars($provided, ENT_QUOTES, 'UTF-8') ?>">
-      <button type="submit" style="border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:#172033;color:#fff">Analisis Error dengan AI</button>
+      <button id="aiAnalyzeBtn" class="btn" type="submit" style="border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:#172033;color:#fff">Analisis Error dengan AI</button>
     </form>
+    <div id="aiAnalyzeOutput" class="status-panel" style="display:none;margin-top:14px;padding:14px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;font-size:13px;line-height:1.6"></div>
   </div>
 
   <div class="card section">
@@ -156,5 +163,34 @@ small{color:#64748b}.event{font-weight:700}.fatal{color:#b91c1c}.php{color:#a162
     </table></div>
   </div>
 </div>
+<script>
+(function(){
+  var f = document.getElementById('aiAnalyzeForm');
+  var btn = document.getElementById('aiAnalyzeBtn');
+  var out = document.getElementById('aiAnalyzeOutput');
+  if (!f || !out) return;
+  f.addEventListener('submit', async function(e){
+    e.preventDefault();
+    btn.disabled = true;
+    btn.textContent = 'Menganalisis...';
+    out.style.display = 'block';
+    out.textContent = 'Memeriksa log error terbaru...';
+    try {
+      var res = await fetch('ai_analyzer.php', { method: 'POST', body: new FormData(f), credentials: 'same-origin' });
+      var data = await res.json();
+      if (!res.ok || data.ok === false) {
+        out.textContent = 'Info: ' + (data.error || ('HTTP ' + res.status)) + (data.next ? ' — ' + data.next : '');
+      } else {
+        out.textContent = data.message || JSON.stringify(data, null, 2);
+      }
+    } catch (err) {
+      out.textContent = 'Gagal menghubungi AI Analyzer: ' + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Analisis Error dengan AI';
+    }
+  });
+})();
+</script>
 </body>
 </html>

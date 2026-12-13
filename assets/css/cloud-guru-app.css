@@ -1,0 +1,362 @@
+/* Cloud Guru shared UX utilities & Cyber-Robotics Digital theme switcher */
+
+.cg-theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .18s ease;
+}
+.cg-theme-pill:hover {
+  background: rgba(255, 255, 255, .24);
+  transform: translateY(-1px);
+}
+
+.cg-sidebar .cg-theme-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  box-shadow: none;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: all .18s ease;
+}
+.cg-sidebar .cg-sidebar-toggle,
+.cg-mobile-bar .cg-sidebar-toggle {
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.cg-sidebar .cg-theme-switch:hover {
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+}
+body.cg-sidebar-ready.cg-sidebar-collapsed .cg-sidebar .cg-theme-switch {
+  justify-content: center;
+  padding: 10px 8px;
+}
+
+.cg-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+.cg-source-badge.is-local {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+/* =========================================================
+   Cyber-Robotics Digital Theme (High-Contrast Dark Glass)
+   ========================================================= */
+html[data-theme="cyber"] {
+  color-scheme: dark;
+}
+
+html[data-theme="cyber"] body {
+  background-color: #060D1A !important;
+  background-image:
+    linear-gradient(rgba(0, 229, 255, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, .035) 1px, transparent 1px),
+    radial-gradient(ellipse at 12% 0%, rgba(0, 229, 255, .14), transparent 42%),
+    radial-gradient(ellipse at 92% 88%, rgba(41, 121, 255, .16), transparent 42%),
+    linear-gradient(160deg, #060D1A 0%, #0B172A 100%) !important;
+  background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100% !important;
+  color: #F8FAFC !important;
+}
+
+html[data-theme="cyber"] .cg-sidebar {
+  background:
+    radial-gradient(circle at 15% 0%, rgba(0, 229, 255, .18), transparent 44%),
+    linear-gradient(180deg, rgba(6, 13, 26, .96) 0%, rgba(11, 23, 42, .96) 100%) !important;
+  border-right: 1px solid rgba(0, 229, 255, .28) !important;
+  box-shadow: 12px 0 42px rgba(0, 0, 0, .48) !important;
+}
+
+html[data-theme="cyber"] .cg-mobile-bar {
+  background: linear-gradient(120deg, #060D1A, #0E1F3A) !important;
+  border-bottom: 1px solid rgba(0, 229, 255, .28) !important;
+}
+
+html[data-theme="cyber"] .cg-brand-logo {
+  border-color: rgba(0, 229, 255, .48) !important;
+  background: linear-gradient(135deg, rgba(0, 229, 255, .22), rgba(41, 121, 255, .22)) !important;
+  color: #00E5FF !important;
+}
+html[data-theme="cyber"] .cg-brand-name {
+  font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: .04em;
+  color: #F8FAFC !important;
+}
+html[data-theme="cyber"] .cg-brand-sub,
+html[data-theme="cyber"] .cg-section-title {
+  color: #00E5FF !important;
+}
+
+html[data-theme="cyber"] .cg-user {
+  border-color: rgba(0, 229, 255, .25) !important;
+  background: rgba(15, 28, 48, .85) !important;
+}
+
+html[data-theme="cyber"] .cg-nav-link {
+  color: #CBD5E1 !important;
+}
+html[data-theme="cyber"] .cg-nav-link:hover {
+  background: rgba(0, 229, 255, .1) !important;
+  border-color: rgba(0, 229, 255, .24) !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="cyber"] .cg-nav-link.is-active {
+  border-color: rgba(0, 229, 255, .45) !important;
+  border-left: 3px solid #00E5FF !important;
+  background: linear-gradient(90deg, rgba(0, 229, 255, .22), rgba(41, 121, 255, .16)) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 18px rgba(0, 229, 255, .16) !important;
+}
+html[data-theme="cyber"] .cg-nav-icon {
+  color: #38BDF8 !important;
+}
+
+html[data-theme="cyber"] .dashboard-hero,
+html[data-theme="cyber"] .hero,
+html[data-theme="cyber"] .studio-hero {
+  background:
+    radial-gradient(circle at 86% 20%, rgba(0, 229, 255, .24), transparent 38%),
+    linear-gradient(125deg, #081529 0%, #0E294D 54%, #10458C 100%) !important;
+  border: 1px solid rgba(0, 229, 255, .36) !important;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, .42), inset 0 1px rgba(0, 229, 255, .22) !important;
+}
+html[data-theme="cyber"] .dashboard-hero h1,
+html[data-theme="cyber"] .hero h1,
+html[data-theme="cyber"] .studio-hero h1 {
+  font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -.01em;
+}
+html[data-theme="cyber"] .hero-btn-primary {
+  background: linear-gradient(120deg, #00E5FF, #2979FF) !important;
+  color: #041021 !important;
+  font-weight: 800;
+}
+html[data-theme="cyber"] .hero-btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 26px rgba(0, 229, 255, .34) !important;
+}
+
+html[data-theme="cyber"] .card,
+html[data-theme="cyber"] .panel,
+html[data-theme="cyber"] .status-card,
+html[data-theme="cyber"] .drive-strip,
+html[data-theme="cyber"] .dashboard-card,
+html[data-theme="cyber"] .drive-file {
+  background: rgba(15, 28, 48, .82) !important;
+  border: 1px solid rgba(0, 229, 255, .26) !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .36), inset 0 1px rgba(0, 229, 255, .12) !important;
+  backdrop-filter: blur(14px);
+}
+html[data-theme="cyber"] .dashboard-card:hover,
+html[data-theme="cyber"] .drive-file:hover {
+  border-color: #00E5FF !important;
+  background: rgba(18, 36, 62, .92) !important;
+  box-shadow: 0 18px 40px rgba(0, 229, 255, .14) !important;
+}
+
+html[data-theme="cyber"] h2,
+html[data-theme="cyber"] h3,
+html[data-theme="cyber"] .section-head h2,
+html[data-theme="cyber"] .dashboard-card h3,
+html[data-theme="cyber"] .drive-strip-title,
+html[data-theme="cyber"] .drive-file-name,
+html[data-theme="cyber"] .dz-title,
+html[data-theme="cyber"] .empty-state strong,
+html[data-theme="cyber"] .file-chip-name,
+html[data-theme="cyber"] label,
+html[data-theme="cyber"] .label {
+  color: #F8FAFC !important;
+}
+
+html[data-theme="cyber"] .hint,
+html[data-theme="cyber"] .muted,
+html[data-theme="cyber"] .section-head span,
+html[data-theme="cyber"] .dashboard-card p,
+html[data-theme="cyber"] .drive-strip-sub,
+html[data-theme="cyber"] .panel-heading p,
+html[data-theme="cyber"] .dz-sub,
+html[data-theme="cyber"] .helper,
+html[data-theme="cyber"] .drive-meta,
+html[data-theme="cyber"] .empty-state,
+html[data-theme="cyber"] .empty-state p,
+html[data-theme="cyber"] .file-chip-size {
+  color: #CBD5E1 !important;
+}
+
+html[data-theme="cyber"] input:not([type="hidden"]),
+html[data-theme="cyber"] select,
+html[data-theme="cyber"] textarea,
+html[data-theme="cyber"] .search-box input {
+  background: #0F1E36 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(0, 229, 255, .32) !important;
+}
+html[data-theme="cyber"] input::placeholder,
+html[data-theme="cyber"] textarea::placeholder {
+  color: #94A3B8 !important;
+}
+html[data-theme="cyber"] input:focus,
+html[data-theme="cyber"] select:focus,
+html[data-theme="cyber"] textarea:focus {
+  border-color: #00E5FF !important;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, .2) !important;
+}
+html[data-theme="cyber"] select option {
+  background: #0F1E36;
+  color: #F8FAFC;
+}
+
+html[data-theme="cyber"] .status-panel,
+html[data-theme="cyber"] .upload-bar,
+html[data-theme="cyber"] .empty-state,
+html[data-theme="cyber"] .stage-box,
+html[data-theme="cyber"] .dropzone,
+html[data-theme="cyber"] .photo-drop {
+  background: #0F1E36 !important;
+  border-color: rgba(0, 229, 255, .3) !important;
+  color: #F8FAFC !important;
+}
+html[data-theme="cyber"] .status-text {
+  color: #F8FAFC !important;
+}
+
+html[data-theme="cyber"] .table-wrap table,
+html[data-theme="cyber"] .card table {
+  background: #0F1E36 !important;
+  color: #F8FAFC !important;
+}
+html[data-theme="cyber"] .table-wrap th,
+html[data-theme="cyber"] .card th {
+  background: #13284A !important;
+  color: #00E5FF !important;
+  border-color: rgba(148, 163, 184, .25) !important;
+}
+html[data-theme="cyber"] .table-wrap td,
+html[data-theme="cyber"] .card td {
+  background: #0F1E36 !important;
+  color: #F8FAFC !important;
+  border-color: rgba(148, 163, 184, .2) !important;
+}
+html[data-theme="cyber"] .table-wrap tr:nth-child(even) td {
+  background: #122340 !important;
+}
+
+/* Keep generated RPP preview crisp like printable Word paper inside cyber frame */
+html[data-theme="cyber"] .rrp-preview {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 2px solid rgba(0, 229, 255, .55) !important;
+}
+html[data-theme="cyber"] .rrp-preview h2 { color: #1E3A8A !important; }
+html[data-theme="cyber"] .rrp-preview h3 { color: #334155 !important; }
+html[data-theme="cyber"] .rrp-preview table { background: #FFFFFF !important; color: #0F172A !important; }
+html[data-theme="cyber"] .rrp-preview th { background: #F1F5F9 !important; color: #334155 !important; }
+html[data-theme="cyber"] .rrp-preview td { background: #FFFFFF !important; color: #0F172A !important; border-color: #CBD5E1 !important; }
+
+html[data-theme="cyber"] .primary-btn,
+html[data-theme="cyber"] .btn,
+html[data-theme="cyber"] .strip-btn.connect,
+html[data-theme="cyber"] .folder-tab.active,
+html[data-theme="cyber"] .filter-pill.is-active {
+  background: linear-gradient(120deg, #00B4D8, #2979FF) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(0, 229, 255, .45) !important;
+}
+
+html[data-theme="cyber"] .outline-btn,
+html[data-theme="cyber"] .btn.outline-btn,
+html[data-theme="cyber"] .folder-tab,
+html[data-theme="cyber"] .filter-pill,
+html[data-theme="cyber"] .preset-btn,
+html[data-theme="cyber"] .strip-btn.connected,
+html[data-theme="cyber"] .card-arrow,
+html[data-theme="cyber"] .drive-menu {
+  background: #0F1E36 !important;
+  color: #E2E8F0 !important;
+  border-color: rgba(0, 229, 255, .28) !important;
+  box-shadow: none !important;
+}
+html[data-theme="cyber"] .drive-menu a,
+html[data-theme="cyber"] .drive-menu button {
+  color: #E2E8F0 !important;
+}
+html[data-theme="cyber"] .drive-menu a:hover,
+html[data-theme="cyber"] .drive-menu button:hover {
+  background: #173056 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="cyber"] .drive-preview {
+  background: #0A1527 !important;
+}
+html[data-theme="cyber"] .drive-icon {
+  background: radial-gradient(circle at 50% 35%, #162E52 0%, #0A1527 80%) !important;
+}
+html[data-theme="cyber"] .drive-file-info {
+  border-top-color: rgba(148, 163, 184, .18) !important;
+}
+html[data-theme="cyber"] .field-link {
+  color: #00E5FF !important;
+}
+html[data-theme="cyber"] .cg-source-badge {
+  background: rgba(0, 229, 255, .14) !important;
+  color: #00E5FF !important;
+  border-color: rgba(0, 229, 255, .36) !important;
+}
+html[data-theme="cyber"] .cg-source-badge.is-local {
+  background: rgba(255, 179, 0, .14) !important;
+  color: #FFD54F !important;
+  border-color: rgba(255, 179, 0, .4) !important;
+}
+
+@media print {
+  html[data-theme="cyber"],
+  html[data-theme="cyber"] body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .cg-sidebar,
+  .cg-mobile-bar,
+  .cg-overlay,
+  .cg-theme-pill {
+    display: none !important;
+  }
+  .cg-main-content {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+}

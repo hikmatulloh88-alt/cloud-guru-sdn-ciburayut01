@@ -1,24 +1,75 @@
 <?php
 declare(strict_types=1);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
-
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
-            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
-            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) {
-    $next = rawurlencode('/ai-studio/sumber.php');
-    header('Location: /auth/login.php?next=' . $next);
-    exit;
-}
+require_once dirname(__DIR__) . '/includes/auth.php';
+wajib_login();
 
 require_once dirname(__DIR__) . '/includes/csrf.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 $csrfToken = cloudguru_csrf_token();
-$userId = (int)($_SESSION['user_id'] ?? $_SESSION['guru_id'] ?? 0);
+$userId = cg_current_user_id();
+
+function cg_extract_sumber_text(string $simpanPath, string $ext): string
+{
+    $extracted = '';
+    try {
+        if ($ext === 'txt') {
+            $extracted = trim((string)(@file_get_contents($simpanPath) ?: ''));
+        } elseif ($ext === 'docx' && class_exists('ZipArchive')) {
+            $zip = new ZipArchive();
+            if ($zip->open($simpanPath) === true) {
+                $xml = $zip->getFromName('word/document.xml');
+                $zip->close();
+                if ($xml !== false) {
+                    $xml = str_replace(['</w:p>', '</w:tr>', '<w:br/>', '<w:br />'], "\n", $xml);
+                    $xml = strip_tags($xml);
+                    $xml = preg_replace('/[ \t]+/', ' ', $xml) ?? $xml;
+                    $xml = preg_replace('/\n{3,}/', "\n\n", $xml) ?? $xml;
+                    $extracted = trim(html_entity_decode($xml, ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                }
+            }
+        } elseif ($ext === 'pdf') {
+            if (function_exists('shell_exec')) {
+                $cmd = 'pdftotext ' . escapeshellarg($simpanPath) . ' - 2>/dev/null';
+                $extracted = trim((string)(@shell_exec($cmd) ?: ''));
+            }
+            if ($extracted === '') {
+                $extracted = '(Teks PDF tidak dapat diekstraksi otomatis di server; gunakan kolom Tambahan Teks atau unggah .docx/.txt.)';
+            }
+        } elseif ($ext === 'doc') {
+            $extracted = '(Format .doc lama tidak diekstraksi otomatis; disarankan .docx/.txt atau isi kolom Tambahan Teks.)';
+        }
+    } catch (Throwable $e) {
+        error_log('RPP sumber extract error: ' . $e->getMessage());
+        $extracted = '(Ekstraksi teks tidak tersedia untuk file ini.)';
+    }
+    return $extracted;
+}
+
+function cg_prepare_sumber_dir(string $uploadDir): void
+{
+    if (!is_dir($uploadDir)) {
+        @mkdir($uploadDir, 0755, true);
+    }
+    $htaccessPath = $uploadDir . '.htaccess';
+    if (is_dir($uploadDir) && !is_file($htaccessPath)) {
+        @file_put_contents(
+            $htaccessPath,
+            "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|php[0-9]*)$\">\n  Require all denied\n</FilesMatch>\n",
+            LOCK_EX
+        );
+    }
+}
+
+function cg_next_sumber_filename(string $ext): string
+{
+    try {
+        return 'sumber_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+    } catch (Throwable $e) {
+        return uniqid('sumber_', true) . '.' . $ext;
+    }
+}
 
 try {
     if (isset($pdo) && $pdo instanceof PDO) {
@@ -70,58 +121,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_upload'])) {
             $uploadMsg = 'File upload tidak valid.';
             $uploadType = 'error';
         } else {
-            if (!is_dir($uploadDir)) {
-                @mkdir($uploadDir, 0755, true);
-            }
-            $htaccessPath = $uploadDir . '.htaccess';
-            if (is_dir($uploadDir) && !is_file($htaccessPath)) {
-                @file_put_contents(
-                    $htaccessPath,
-                    "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|php[0-9]*)$\">\n  Require all denied\n</FilesMatch>\n",
-                    LOCK_EX
-                );
-            }
-
-            try {
-                $namaSimpan = 'sumber_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
-            } catch (Throwable $e) {
-                $namaSimpan = uniqid('sumber_', true) . '.' . $ext;
-            }
+            cg_prepare_sumber_dir($uploadDir);
+            $namaSimpan = cg_next_sumber_filename($ext);
             $simpanPath = $uploadDir . $namaSimpan;
 
             if (@move_uploaded_file((string)$file['tmp_name'], $simpanPath)) {
-                $extracted = '';
-                try {
-                    if ($ext === 'txt') {
-                        $extracted = trim((string)(@file_get_contents($simpanPath) ?: ''));
-                    } elseif ($ext === 'docx' && class_exists('ZipArchive')) {
-                        $zip = new ZipArchive();
-                        if ($zip->open($simpanPath) === true) {
-                            $xml = $zip->getFromName('word/document.xml');
-                            $zip->close();
-                            if ($xml !== false) {
-                                $xml = str_replace(['</w:p>', '</w:tr>', '<w:br/>', '<w:br />'], "\n", $xml);
-                                $xml = strip_tags($xml);
-                                $xml = preg_replace('/[ \t]+/', ' ', $xml) ?? $xml;
-                                $xml = preg_replace('/\n{3,}/', "\n\n", $xml) ?? $xml;
-                                $extracted = trim(html_entity_decode($xml, ENT_QUOTES | ENT_XML1, 'UTF-8'));
-                            }
-                        }
-                    } elseif ($ext === 'pdf') {
-                        if (function_exists('shell_exec')) {
-                            $cmd = 'pdftotext ' . escapeshellarg($simpanPath) . ' - 2>/dev/null';
-                            $extracted = trim((string)(@shell_exec($cmd) ?: ''));
-                        }
-                        if ($extracted === '') {
-                            $extracted = '(Teks PDF tidak dapat diekstraksi otomatis di server; gunakan kolom Tambahan Teks atau unggah .docx/.txt.)';
-                        }
-                    } elseif ($ext === 'doc') {
-                        $extracted = '(Format .doc lama tidak diekstraksi otomatis; disarankan .docx/.txt atau isi kolom Tambahan Teks.)';
-                    }
-                } catch (Throwable $e) {
-                    error_log('RPP sumber extract error: ' . $e->getMessage());
-                    $extracted = '(Ekstraksi teks tidak tersedia untuk file ini.)';
-                }
+                $extracted = cg_extract_sumber_text($simpanPath, $ext);
 
                 $teksTambahan = trim((string)($_POST['teks_tambahan'] ?? ''));
                 if ($teksTambahan !== '') {
@@ -154,6 +159,131 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_upload'])) {
                 $uploadMsg = 'Gagal menyimpan file ke direktori penyimpanan.';
                 $uploadType = 'error';
             }
+        }
+    }
+}
+
+/* Cek koneksi Google Drive untuk impor langsung sumber RPP */
+$driveFiles = [];
+$driveReady = false;
+try {
+    $gdLib = dirname(__DIR__) . '/config/google_drive_lib.php';
+    if ($userId > 0 && is_file($gdLib)) {
+        require_once $gdLib;
+        if (function_exists('gdrive_is_configured') && gdrive_is_configured()) {
+            $eff = gdrive_effective_connection($userId);
+            if (!empty($eff['connected'])) {
+                gdrive_ensure_structure($userId);
+                $effAfter = gdrive_effective_connection($userId);
+                $gConn = $effAfter['user_row'] ?? null;
+                if (is_array($gConn)) {
+                    $driveReady = true;
+                    $folderMap = [
+                        'perencanaan_folder_id'  => 'Perencanaan',
+                        'administrasi_folder_id' => 'Administrasi Guru',
+                        'root_folder_id'         => 'Semua File',
+                    ];
+                    $seenIds = [];
+                    foreach ($folderMap as $fKey => $fLabel) {
+                        $pid = trim((string)($gConn[$fKey] ?? ''));
+                        if ($pid === '') continue;
+                        $q = "'" . str_replace("'", "\\'", $pid) . "' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'";
+                        $res = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($q) . '&pageSize=40&orderBy=name&fields=files(id,name,mimeType,size)');
+                        foreach ((array)($res['files'] ?? []) as $gf) {
+                            $fid = (string)($gf['id'] ?? '');
+                            if ($fid === '' || isset($seenIds[$fid])) continue;
+                            $fname = (string)($gf['name'] ?? '');
+                            $fmime = (string)($gf['mimeType'] ?? '');
+                            $fext = strtolower(pathinfo($fname, PATHINFO_EXTENSION));
+                            if (in_array($fext, ['pdf', 'doc', 'docx', 'txt'], true) || $fmime === 'application/vnd.google-apps.document') {
+                                $seenIds[$fid] = true;
+                                $gf['folder_label'] = $fLabel;
+                                $driveFiles[] = $gf;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+} catch (Throwable $e) {
+    error_log('RPP sumber Drive list: ' . $e->getMessage());
+}
+
+/* Proses impor sumber dari Google Drive */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_import_drive'])) {
+    cloudguru_csrf_require_valid();
+    $driveFileId = trim((string)($_POST['gdrive_file_id'] ?? ''));
+    if (!$driveReady || $userId <= 0) {
+        $uploadMsg = 'Google Drive belum terhubung pada akun Anda.';
+        $uploadType = 'error';
+    } elseif ($driveFileId === '' || !gdrive_file_belongs_to_user($userId, $driveFileId)) {
+        $uploadMsg = 'File Google Drive tidak valid atau tidak berada di folder Anda.';
+        $uploadType = 'error';
+    } else {
+        try {
+            $meta = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($driveFileId) . '?fields=id,name,mimeType,size');
+            $origName = trim((string)($meta['name'] ?? 'Sumber_Drive'));
+            $mime = (string)($meta['mimeType'] ?? 'application/octet-stream');
+            $isGoogleDoc = ($mime === 'application/vnd.google-apps.document');
+
+            if ($isGoogleDoc) {
+                $ext = 'docx';
+                $bytes = gdrive_api(
+                    $userId,
+                    'GET',
+                    'https://www.googleapis.com/drive/v3/files/' . rawurlencode($driveFileId) . '/export?mimeType=' . rawurlencode('application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+                );
+                if (substr($origName, -5) !== '.docx') {
+                    $origName .= '.docx';
+                }
+                $mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+            } else {
+                $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+                if (!in_array($ext, ['pdf', 'doc', 'docx', 'txt'], true)) {
+                    throw new RuntimeException('Format file Drive harus PDF, Word (.doc/.docx), Google Docs, atau TXT.');
+                }
+                $bytes = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode($driveFileId) . '?alt=media');
+            }
+
+            if (!is_string($bytes) || strlen($bytes) < 1 || strlen($bytes) > 10 * 1024 * 1024) {
+                throw new RuntimeException('File kosong atau ukurannya melebihi 10 MB.');
+            }
+
+            cg_prepare_sumber_dir($uploadDir);
+            $namaSimpan = cg_next_sumber_filename($ext);
+            $simpanPath = $uploadDir . $namaSimpan;
+            if (@file_put_contents($simpanPath, $bytes, LOCK_EX) === false) {
+                throw new RuntimeException('Gagal menyimpan salinan file Drive.');
+            }
+
+            $extracted = cg_extract_sumber_text($simpanPath, $ext);
+            $teksTambahan = trim((string)($_POST['teks_tambahan_drive'] ?? ''));
+            if ($teksTambahan !== '') {
+                $extracted = ($extracted !== '' ? $extracted . "\n\n" : '') . $teksTambahan;
+            }
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO rpp_sumber_belajar (user_id, nama_file_asli, nama_file_simpan, file_path, file_type, file_size, extracted_text)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $userId,
+                mb_substr($origName, 0, 250, 'UTF-8'),
+                $namaSimpan,
+                $simpanPath,
+                mb_substr($mime, 0, 95, 'UTF-8'),
+                strlen($bytes),
+                $extracted,
+            ]);
+            $uploadMsg = 'Berhasil diimpor dari Google Drive: ' . $origName;
+            $uploadType = 'success';
+        } catch (Throwable $e) {
+            if (isset($simpanPath) && is_string($simpanPath) && is_file($simpanPath)) {
+                @unlink($simpanPath);
+            }
+            $uploadMsg = 'Gagal impor dari Google Drive: ' . $e->getMessage();
+            $uploadType = 'error';
         }
     }
 }
@@ -215,7 +345,10 @@ function ukuranFormat(int $bytes): string
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sumber Belajar — AI Studio</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f0f5fc;color:#0f172a;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
@@ -255,7 +388,7 @@ tr:nth-child(even){background:#f8fafc}
 
 <div class="card">
   <h2>📚 Upload Buku Sumber RPP</h2>
-  <p style="color:#64748b;font-size:13.5px;margin:0">Unggah buku paket, modul, atau referensi (PDF / Word / TXT). Disarankan format <strong>.docx</strong> atau <strong>.txt</strong>, atau salin ringkasan materi ke kolom tambahan di bawah.</p>
+  <p class="hint" style="color:#64748b;font-size:13.5px;margin:0">Unggah buku paket, modul, atau referensi (PDF / Word / TXT). Disarankan format <strong>.docx</strong> atau <strong>.txt</strong>, atau salin ringkasan materi ke kolom tambahan di bawah.</p>
   <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="action_upload" value="1">
@@ -266,6 +399,33 @@ tr:nth-child(even){background:#f8fafc}
     <button type="submit" class="btn">📤 Unggah &amp; Simpan</button>
   </form>
 </div>
+
+<?php if ($driveReady): ?>
+<div class="card">
+  <h2>☁️ Impor dari Google Drive Anda</h2>
+  <p class="hint" style="color:#64748b;font-size:13.5px;margin:0">Pilih dokumen PDF, Word, Google Docs, atau TXT yang sudah tersimpan di Google Drive sekolah tanpa perlu unggah ulang.</p>
+  <?php if (!$driveFiles): ?>
+    <p class="hint" style="margin-top:12px">Belum ada file dokumen (.pdf/.docx/.txt/Google Docs) di folder Drive Anda. Anda bisa mengunggahnya melalui menu <a href="/storage/index.php" class="field-link" style="color:#1d4ed8">Penyimpanan Saya</a>.</p>
+  <?php else: ?>
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+      <input type="hidden" name="action_import_drive" value="1">
+      <div class="label">Pilih File dari Google Drive</div>
+      <select name="gdrive_file_id" required>
+        <option value="">-- Pilih file dari Google Drive --</option>
+        <?php foreach ($driveFiles as $gf): ?>
+          <option value="<?= htmlspecialchars((string)$gf['id'], ENT_QUOTES, 'UTF-8') ?>">
+            [<?= htmlspecialchars((string)$gf['folder_label'], ENT_QUOTES, 'UTF-8') ?>] <?= htmlspecialchars((string)$gf['name'], ENT_QUOTES, 'UTF-8') ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+      <div class="label">Tambahan Teks / Ringkasan Materi (opsional)</div>
+      <textarea name="teks_tambahan_drive" placeholder="Tambahkan catatan atau poin materi dari buku Drive ini..."></textarea>
+      <button type="submit" class="btn">☁️ Impor &amp; Ekstrak dari Drive</button>
+    </form>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <div class="card">
   <h2>Daftar Sumber Belajar</h2>

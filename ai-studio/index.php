@@ -4,24 +4,20 @@ declare(strict_types=1);
  * Cloud Guru AI Studio - isolated module.
  * Login guard accepts common Cloud Guru session keys; align to the deployed login if its key differs.
  */
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
-            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
-            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) {
-    $next = rawurlencode('/ai-studio/');
-    header('Location: /auth/login.php?next=' . $next);
-    exit;
-}
-
-require_once dirname(__DIR__) . '/includes/sidebar.php';
+require_once dirname(__DIR__) . '/includes/auth.php';
+wajib_login();
+require_once dirname(__DIR__) . '/includes/csrf.php';
+$csrfToken = cloudguru_csrf_token();
 ?><!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Studio — Cloud Guru</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
 <style>
 :root{
   color-scheme:light;
@@ -49,7 +45,14 @@ body{
     radial-gradient(circle at 88% 20%,rgba(129,140,248,.38),transparent 38%),
     linear-gradient(120deg,#091e42 0%,#143d82 54%,#2563eb 100%);
   color:#fff;box-shadow:0 20px 46px rgba(15,35,80,.18);margin-bottom:22px;
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
 }
+.hero-link{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:13px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;
+  text-decoration:none;font-weight:700;font-size:13.5px;
+}
+.hero-link:hover{background:rgba(255,255,255,.24)}
 .studio-badge{
   display:inline-flex;align-items:center;gap:6px;padding:5px 11px;margin-bottom:10px;
   border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.24);
@@ -103,7 +106,9 @@ textarea{min-height:104px;resize:vertical;line-height:1.55}
   box-shadow:0 10px 24px rgba(29,78,216,.24);transition:all .18s ease;
 }
 .primary-btn:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(29,78,216,.3)}
-.primary-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.primary-btn:disabled,.btn:disabled{opacity:.6;cursor:wait;transform:none}
+.outline-btn{border:1px solid #cbd5e1;background:#fff;color:#1e293b;box-shadow:none}
+.outline-btn:hover{border-color:#2563eb;box-shadow:none}
 
 /* Media Stage */
 .stage-box{
@@ -130,12 +135,16 @@ textarea{min-height:104px;resize:vertical;line-height:1.55}
 </style>
 </head>
 <body class="ai-studio-page">
+<?php require_once dirname(__DIR__) . '/includes/sidebar.php'; ?>
 <main class="cg-main-content">
 <div class="studio-shell">
   <header class="studio-hero">
-    <div class="studio-badge">✦ STUDIO MEDIA AI</div>
-    <h1>AI Studio — Foto ke Video</h1>
-    <p>Hidupkan foto kegiatan sekolah atau ilustrasi materi ajar menjadi video realistis berdurasi 5 hingga 10 detik secara otomatis.</p>
+    <div>
+      <div class="studio-badge">✦ STUDIO MEDIA AI</div>
+      <h1>AI Studio — Foto ke Video</h1>
+      <p>Hidupkan foto kegiatan sekolah atau ilustrasi materi ajar menjadi video realistis berdurasi 5 hingga 10 detik secara otomatis.</p>
+    </div>
+    <a class="hero-link" href="/ai-studio/rrp.php">📝 Pembuat RPP</a>
   </header>
 
   <div class="studio-grid">
@@ -193,7 +202,9 @@ textarea{min-height:104px;resize:vertical;line-height:1.55}
       </div>
 
       <div id="resultActions" class="actions hidden">
-        <a id="download" class="btn" download="cloud-guru-ai-video.mp4">⬇ Simpan Video MP4</a>
+        <button id="saveDriveVideo" class="btn" type="button">☁️ Simpan ke Google Drive</button>
+        <a id="openDriveVideo" class="btn outline-btn hidden" href="/storage/index.php?folder=perencanaan_folder_id">📂 Buka di Drive</a>
+        <a id="download" class="btn outline-btn" download="cloud-guru-ai-video.mp4">⬇ Simpan Video MP4</a>
       </div>
     </section>
   </div>
@@ -208,11 +219,14 @@ const photo = document.getElementById('photo'),
       preview = document.getElementById('preview'),
       resultVideo = document.getElementById('result'),
       resultActions = document.getElementById('resultActions'),
+      saveDriveVideo = document.getElementById('saveDriveVideo'),
+      openDriveVideo = document.getElementById('openDriveVideo'),
       make = document.getElementById('make'),
       statusBox = document.getElementById('status'),
       progressTrack = document.getElementById('progressTrack'),
       progressFill = document.getElementById('progressFill'),
       promptBox = document.getElementById('prompt');
+const cgCsrfToken = <?= json_encode($csrfToken, JSON_UNESCAPED_UNICODE) ?>;
 
 document.querySelectorAll('.preset-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -305,6 +319,7 @@ make.addEventListener('click', async () => {
     const uploadFile = await preparePhoto(file);
     progressFill.style.width = '25%';
     const fd = new FormData();
+    fd.append('csrf_token', cgCsrfToken);
     fd.append('image', uploadFile);
     fd.append('duration', document.getElementById('duration').value);
     fd.append('prompt', promptBox.value);
@@ -333,8 +348,11 @@ make.addEventListener('click', async () => {
         resultVideo.src = sd.video_url;
         resultVideo.classList.remove('hidden');
         document.getElementById('download').href = sd.download_url || 'download.php';
+        openDriveVideo.classList.add('hidden');
+        saveDriveVideo.disabled = false;
+        saveDriveVideo.textContent = '☁️ Simpan ke Google Drive';
         resultActions.classList.remove('hidden');
-        statusBox.textContent = '✓ Video berhasil dibuat! Tekan Putar atau klik Simpan Video MP4.';
+        statusBox.textContent = '✓ Video berhasil dibuat! Simpan ke Google Drive atau unduh MP4.';
         return;
       }
       if (sd.status === 'failed' || sd.status === 'cancelled') {
@@ -350,6 +368,38 @@ make.addEventListener('click', async () => {
     make.disabled = false;
   }
 });
+
+if (saveDriveVideo) {
+  saveDriveVideo.addEventListener('click', async () => {
+    saveDriveVideo.disabled = true;
+    saveDriveVideo.textContent = '⏳ Menyimpan ke Drive...';
+    statusBox.textContent = 'Mengunggah video AI ke folder Perencanaan Google Drive...';
+    try {
+      const f = photo.files && photo.files[0] ? photo.files[0].name.replace(/\.[^.]+$/, '') : 'Video_AI';
+      const r = await fetch('save_to_drive.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'video',
+          folder: 'perencanaan_folder_id',
+          csrf_token: cgCsrfToken,
+          title: f
+        })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+      openDriveVideo.href = d.storage_url || '/storage/index.php?folder=perencanaan_folder_id';
+      openDriveVideo.classList.remove('hidden');
+      saveDriveVideo.textContent = '✓ Tersimpan di Drive';
+      statusBox.textContent = '✓ Video berhasil disimpan ke Google Drive (' + (d.file_name || 'MP4') + ').';
+    } catch (e) {
+      statusBox.textContent = '⚠ Gagal menyimpan ke Drive: ' + e.message;
+      saveDriveVideo.disabled = false;
+      saveDriveVideo.textContent = '☁️ Simpan ke Google Drive';
+    }
+  });
+}
 </script>
 </body>
 </html>

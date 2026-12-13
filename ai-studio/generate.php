@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+require_once dirname(__DIR__) . '/includes/auth.php';
+wajib_login_json();
+
+require_once dirname(__DIR__) . '/includes/csrf.php';
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -24,11 +28,10 @@ function ini_bytes(string $value): int {
     return (int)$number;
 }
 
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
-            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
-            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) reply(401, ['error' => 'Sesi login tidak ditemukan. Silakan login ulang ke Cloud Guru.']);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(405, ['error' => 'Gunakan POST.']);
+if (!empty($_SESSION['cloudguru_csrf_token'])) {
+    cloudguru_csrf_require_valid_json();
+}
 if (!extension_loaded('curl') || !extension_loaded('fileinfo')) reply(500, ['error' => 'Ekstensi PHP cURL dan fileinfo harus aktif.']);
 
 /*

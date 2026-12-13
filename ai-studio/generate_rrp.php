@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+require_once dirname(__DIR__) . '/includes/auth.php';
+wajib_login_json();
+
+require_once dirname(__DIR__) . '/includes/csrf.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -15,12 +16,6 @@ function reply(int $status, array $payload): void
     exit;
 }
 
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
-            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
-            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) {
-    reply(401, ['error' => 'Sesi login tidak ditemukan. Silakan login ulang ke Cloud Guru.']);
-}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     reply(405, ['error' => 'Metode harus POST.']);
 }
@@ -31,13 +26,9 @@ if (!is_array($input)) {
     reply(400, ['error' => 'Data permintaan tidak valid.']);
 }
 
-$expectedCsrf = (string)($_SESSION['cloudguru_csrf_token'] ?? '');
-$providedCsrf = (string)($input['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
-if ($expectedCsrf !== '' && ($providedCsrf === '' || !hash_equals($expectedCsrf, $providedCsrf))) {
-    reply(403, ['error' => 'Token keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.']);
-}
+cloudguru_csrf_require_valid_json((string)($input['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')));
 
-$userId   = (int)($_SESSION['user_id'] ?? $_SESSION['guru_id'] ?? 0);
+$userId   = cg_current_user_id();
 $sekolah  = trim((string)($input['sekolah'] ?? 'SDN Ciburayut 01')) ?: 'SDN Ciburayut 01';
 $namaGuru = trim((string)($input['nama_guru'] ?? ''));
 $nip      = trim((string)($input['nip'] ?? ''));
@@ -90,6 +81,7 @@ if ($apiKey === '') {
 }
 
 $html = '';
+$sourceMode = 'template_lokal';
 if ($apiKey !== '' && extension_loaded('curl')) {
     $refBuku = $teksSumberDb !== ''
         ? (function_exists('mb_substr') ? mb_substr($teksSumberDb, 0, 4000, 'UTF-8') : substr($teksSumberDb, 0, 4000))
@@ -135,6 +127,9 @@ if ($apiKey !== '' && extension_loaded('curl')) {
                 $candidate = trim((string)$dec['choices'][0]['message']['content']);
                 $candidate = preg_replace('/^```(?:html)?\s*|\s*```$/i', '', $candidate) ?? $candidate;
                 $html = trim($candidate);
+                if ($html !== '') {
+                    $sourceMode = 'ai';
+                }
             }
         }
     }
@@ -161,7 +156,7 @@ if ($html === '') {
     );
 }
 
-reply(200, ['html' => $html]);
+reply(200, ['html' => $html, 'source' => $sourceMode]);
 
 function buildLocalRPP(
     string $s,

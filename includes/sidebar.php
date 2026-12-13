@@ -27,6 +27,8 @@ if (!function_exists('cg_sidebar_svg')) {
             'calendar' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>',
             'check-square' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
             'sparkles' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
+            'book' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+            'school' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 8-5 8 5"/><path d="M6 12v7M18 12v7M10 19v-5h4v5M3 19h18"/></svg>',
             'user' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.6 5-5.5 8-5.5s6.2 1.9 8 5.5"/></svg>',
             'users' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c1.5-3 4-4.5 6.5-4.5s5 1.5 6.5 4.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2 .4 3.5 1.7 4.5 3.8"/></svg>',
             'layout' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>',
@@ -43,11 +45,26 @@ if (!function_exists('cg_sidebar_active')) {
     function cg_sidebar_active(array $paths, string $currentPath): bool {
         foreach ($paths as $item) {
             $item = (string)$item;
-            if ($currentPath === $item || ($item !== '/' && strpos($currentPath, rtrim($item, '/') . '/') === 0)) {
+            if ($item === '') continue;
+            if (substr($item, -2) === '/*') {
+                $prefix = substr($item, 0, -1);
+                if (strpos($currentPath, $prefix) === 0) {
+                    return true;
+                }
+            } elseif ($currentPath === $item) {
                 return true;
             }
         }
         return false;
+    }
+}
+
+if (!function_exists('cg_sidebar_route_exists')) {
+    function cg_sidebar_route_exists(string $relativePath): bool {
+        $base = dirname(__DIR__);
+        $clean = '/' . ltrim($relativePath, '/');
+        $target = $base . str_replace('/', DIRECTORY_SEPARATOR, $clean);
+        return is_file($target) || is_dir($target);
     }
 }
 
@@ -85,7 +102,7 @@ $cgInitial = strtoupper(function_exists('mb_substr') ? mb_substr($cgName, 0, 1, 
 ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --cg-sidebar-width:264px;
@@ -220,7 +237,10 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
       <div class="cg-mobile-sub">SDN Ciburayut 01</div>
     </div>
   </div>
-  <a href="/dashboard/index.php" style="color:#bae6fd;text-decoration:none;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.1)">Dashboard</a>
+  <div style="display:flex;align-items:center;gap:8px">
+    <button class="cg-sidebar-toggle" type="button" data-cg-theme-btn onclick="if(window.cgToggleTheme)cgToggleTheme()" aria-label="Ganti tema tampilan" title="Ganti Tema"><span data-cg-theme-icon>⚡</span></button>
+    <a href="/dashboard/index.php" style="color:#bae6fd;text-decoration:none;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.1)">Dashboard</a>
+  </div>
 </div>
 
 <aside class="cg-sidebar" id="cgSidebar">
@@ -243,33 +263,48 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
 
   <nav class="cg-nav" aria-label="Menu utama">
     <?php
-    cg_sidebar_link('/dashboard/index.php', 'home', 'Dashboard', ['/dashboard']);
-    cg_sidebar_link('/storage/index.php', 'folder', 'Penyimpanan Saya', ['/storage']);
+    cg_sidebar_link('/dashboard/index.php', 'home', 'Dashboard', ['/dashboard/', '/dashboard/index.php']);
+    cg_sidebar_link('/storage/index.php', 'folder', 'Penyimpanan Saya');
     ?>
     <div class="cg-section-title">Ruang Kerja</div>
     <?php
     cg_sidebar_link('/storage/index.php?folder=administrasi_folder_id', 'briefcase', 'Administrasi Guru');
     cg_sidebar_link('/storage/index.php?folder=perencanaan_folder_id', 'calendar', 'Perencanaan');
     cg_sidebar_link('/storage/index.php?folder=asesmen_folder_id', 'check-square', 'Asesmen');
-    cg_sidebar_link('/ai-studio/index.php', 'sparkles', 'AI Studio', ['/ai-studio'], 'AI');
+    cg_sidebar_link('/ai-studio/index.php', 'sparkles', 'AI Studio Video', ['/ai-studio/', '/ai-studio/index.php'], 'AI');
     cg_sidebar_link('/ai-studio/rrp.php', 'layout', 'Buat RPP', ['/ai-studio/rrp.php']);
+    cg_sidebar_link('/ai-studio/sumber.php', 'book', 'Buku Sumber RPP', ['/ai-studio/sumber.php']);
     ?>
     <div class="cg-divider"></div>
-    <div class="cg-section-title">Akun Saya</div>
-    <?php cg_sidebar_link('/guru/', 'user', $cgIsAdmin ? 'Profil Guru' : 'Profil Saya', ['/guru']); ?>
+    <div class="cg-section-title">Ekosistem Sekolah</div>
+    <?php
+    cg_sidebar_link('/absensi_sd/index.php', 'school', 'SICIBU · Absensi & Rapor', ['/absensi_sd/index.php'], 'SSO');
+    if (cg_sidebar_route_exists('/guru/index.php')) {
+        cg_sidebar_link('/guru/', 'user', $cgIsAdmin ? 'Profil Guru' : 'Profil Saya', ['/guru/*']);
+    }
+    ?>
     <?php if ($cgIsAdmin): ?>
       <div class="cg-divider"></div>
       <div class="cg-section-title">Administrasi</div>
       <?php
-      cg_sidebar_link('/admin/guru/', 'users', 'Kelola Profil Guru', ['/admin/guru']);
-      cg_sidebar_link('/admin/tampilan/', 'layout', 'Website Sekolah', ['/admin/tampilan']);
-      cg_sidebar_link('/absensi_sd/modules/pengguna/index.php', 'key', 'Akun Guru', ['/absensi_sd/modules/pengguna']);
-      cg_sidebar_link('/self-healing/admin.php', 'shield', 'Self-Healing', ['/self-healing']);
+      cg_sidebar_link('/builder/', 'layout', 'Editor Visual Website', ['/builder/', '/builder/index.php', '/builder/*']);
+      if (cg_sidebar_route_exists('/admin/tampilan/index.php')) {
+          cg_sidebar_link('/admin/tampilan/', 'layout', 'Tampilan Klasik', ['/admin/tampilan/*']);
+      }
+      if (cg_sidebar_route_exists('/admin/guru/index.php')) {
+          cg_sidebar_link('/admin/guru/', 'users', 'Kelola Profil Guru', ['/admin/guru/*']);
+      }
+      cg_sidebar_link('/absensi_sd/modules/pengguna/index.php', 'key', 'Akun Guru', ['/absensi_sd/modules/pengguna/*']);
+      cg_sidebar_link('/self-healing/admin.php', 'shield', 'Self-Healing', ['/self-healing/*']);
       ?>
     <?php endif; ?>
   </nav>
 
   <div class="cg-bottom">
+    <button type="button" class="cg-theme-switch" data-cg-theme-btn onclick="if(window.cgToggleTheme)cgToggleTheme()" title="Ganti Tema Tampilan (Cloud / Cyber-Robotics)">
+      <span class="cg-nav-icon" data-cg-theme-icon aria-hidden="true">⚡</span>
+      <span class="cg-nav-label" data-cg-theme-label>Cyber-Robotics</span>
+    </button>
     <a class="cg-nav-link" href="/?page=home" target="_blank" rel="noopener" title="Buka Portal Publik Sekolah">
       <span class="cg-nav-icon" aria-hidden="true"><?= cg_sidebar_svg('globe') ?></span>
       <span class="cg-nav-label">Portal Sekolah</span>

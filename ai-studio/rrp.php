@@ -1,22 +1,11 @@
 <?php
 declare(strict_types=1);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
-
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
-            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
-            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) {
-    $next = rawurlencode('/ai-studio/rrp.php');
-    header('Location: /auth/login.php?next=' . $next);
-    exit;
-}
-
+require_once dirname(__DIR__) . '/includes/auth.php';
+wajib_login();
 require_once dirname(__DIR__) . '/includes/csrf.php';
 $csrfToken = cloudguru_csrf_token();
-$userId = (int)($_SESSION['user_id'] ?? $_SESSION['guru_id'] ?? 0);
+$userId = cg_current_user_id();
 $defaultGuru = trim((string)($_SESSION['user_name'] ?? $_SESSION['nama'] ?? $_SESSION['nama_user'] ?? ''));
 
 $daftarSumber = [];
@@ -43,7 +32,10 @@ foreach ($daftarSumber as $s) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Studio — Pembuat RPP</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--blue:#1d4ed8;}
 *{box-sizing:border-box}
@@ -210,7 +202,7 @@ textarea{min-height:98px;resize:vertical}
     </section>
 
     <section class="card">
-      <h2>2. Hasil RPP</h2>
+      <h2>2. Hasil RPP <span id="rrpSourceBadge" class="cg-source-badge hidden"></span></h2>
       <p class="hint">Pratinjau RPP akan muncul di sini setelah proses generate selesai.</p>
 
       <div id="rrpEmpty" class="empty-state">
@@ -222,7 +214,9 @@ textarea{min-height:98px;resize:vertical}
       <div id="rrpResult" class="result-area rrp-preview"></div>
 
       <div id="rrpActions" class="actions hidden" style="margin-top:14px;">
-        <button id="downloadRrp" class="btn" type="button">⬇ Unduh .DOC</button>
+        <button id="saveDriveRrp" class="btn" type="button">☁️ Simpan ke Google Drive</button>
+        <a id="openDriveRrp" class="btn outline-btn hidden" href="/storage/index.php?folder=perencanaan_folder_id">📂 Buka di Drive</a>
+        <button id="downloadRrp" class="btn outline-btn" type="button">⬇ Unduh .DOC</button>
         <button id="printRrp" class="btn outline-btn" type="button">🖨 Cetak / Simpan PDF</button>
         <button id="newRrp" class="btn outline-btn" type="button">📝 Buat Lagi</button>
       </div>
@@ -239,9 +233,13 @@ const statusText = document.getElementById('rrpStatusText');
 const rrpEmpty = document.getElementById('rrpEmpty');
 const rrpResult = document.getElementById('rrpResult');
 const rrpActions = document.getElementById('rrpActions');
+const rrpSourceBadge = document.getElementById('rrpSourceBadge');
+const saveDriveBtn = document.getElementById('saveDriveRrp');
+const openDriveRrp = document.getElementById('openDriveRrp');
 const downloadBtn = document.getElementById('downloadRrp');
 const printBtn = document.getElementById('printRrp');
 const newRrpBtn = document.getElementById('newRrp');
+const csrfTokenInput = document.getElementById('csrf_token');
 
 let currentRrpHtml = '';
 
@@ -285,7 +283,19 @@ generateBtn.addEventListener('click', async () => {
     rrpEmpty.style.display = 'none';
     rrpResult.style.display = 'block';
     rrpActions.classList.remove('hidden');
-    statusText.textContent = '✓ RPP berhasil dibuat. Silakan unduh atau cetak.';
+    openDriveRrp.classList.add('hidden');
+    saveDriveBtn.disabled = false;
+    saveDriveBtn.textContent = '☁️ Simpan ke Google Drive';
+    if (d.source === 'ai') {
+      rrpSourceBadge.textContent = '✨ Disusun AI';
+      rrpSourceBadge.className = 'cg-source-badge';
+      statusText.textContent = '✓ RPP berhasil disusun AI. Silakan simpan ke Drive, unduh, atau cetak.';
+    } else {
+      rrpSourceBadge.textContent = '📋 Template Terstruktur Lokal';
+      rrpSourceBadge.className = 'cg-source-badge is-local';
+      statusText.textContent = '✓ RPP tersusun (Template Lokal). Anda tetap bisa edit, simpan ke Drive, unduh .DOC, atau cetak.';
+    }
+    rrpSourceBadge.classList.remove('hidden');
   } catch (e) {
     statusText.textContent = '⚠ Gagal: ' + e.message;
   } finally {
@@ -322,6 +332,39 @@ printBtn.addEventListener('click', () => {
   setTimeout(() => { win.print(); }, 400);
 });
 
+saveDriveBtn.addEventListener('click', async () => {
+  if (!currentRrpHtml) return;
+  saveDriveBtn.disabled = true;
+  saveDriveBtn.textContent = '⏳ Menyimpan ke Drive...';
+  statusText.textContent = 'Mengunggah dokumen RPP ke folder Perencanaan Google Drive...';
+  try {
+    const r = await fetch('save_to_drive.php', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        action: 'rpp',
+        folder: 'perencanaan_folder_id',
+        csrf_token: csrfTokenInput ? csrfTokenInput.value : '',
+        mata_pelajaran: document.getElementById('mata_pelajaran').value,
+        kelas: document.getElementById('kelas').value,
+        tema: document.getElementById('tema').value,
+        html: currentRrpHtml
+      })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+    openDriveRrp.href = d.storage_url || '/storage/index.php?folder=perencanaan_folder_id';
+    openDriveRrp.classList.remove('hidden');
+    statusText.textContent = '✓ Tersimpan di Google Drive (Folder Perencanaan): ' + (d.file_name || 'RPP.doc');
+    saveDriveBtn.textContent = '✓ Tersimpan di Drive';
+  } catch (e) {
+    statusText.textContent = '⚠ Gagal menyimpan ke Drive: ' + e.message;
+    saveDriveBtn.disabled = false;
+    saveDriveBtn.textContent = '☁️ Simpan ke Google Drive';
+  }
+});
+
 function clearRppView() {
   form.reset();
   document.getElementById('sekolah').value = 'SDN Ciburayut 01';
@@ -330,6 +373,10 @@ function clearRppView() {
   rrpResult.style.display = 'none';
   rrpEmpty.style.display = 'block';
   rrpActions.classList.add('hidden');
+  rrpSourceBadge.classList.add('hidden');
+  openDriveRrp.classList.add('hidden');
+  saveDriveBtn.disabled = false;
+  saveDriveBtn.textContent = '☁️ Simpan ke Google Drive';
   statusText.textContent = 'Siap digunakan. Isi data di atas lalu klik Generate RPP.';
   currentRrpHtml = '';
 }

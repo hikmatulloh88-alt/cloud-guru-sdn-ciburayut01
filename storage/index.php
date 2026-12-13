@@ -15,8 +15,6 @@ try {
     exit;
 }
 
-require_once __DIR__ . '/../includes/sidebar.php';
-
 $error = '';
 $schemaReady = true;
 // Repair legacy Google Drive connection schemas before any page query uses folder columns.
@@ -174,7 +172,10 @@ $isConnected = ($oauthConfigured && !$tokenBroken && $driveMode !== 'none' && $c
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= h($folders[$selected]) ?> — Penyimpanan Cloud Guru</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+<script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
 <style>
 :root{
   color-scheme:light;
@@ -400,6 +401,7 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 </style>
 </head>
 <body class="storage-page">
+<?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
 <main class="cg-main-content">
 <div class="wrap">
   <section class="hero">

@@ -5,6 +5,7 @@ deployment:
     - /bin/mkdir -p $DEPLOYPATH/includes
     - /bin/cp includes/compat.php $DEPLOYPATH/includes/compat.php
     - /bin/cp includes/auth.php $DEPLOYPATH/includes/auth.php
+    - /bin/cp includes/portal_sync.php $DEPLOYPATH/includes/portal_sync.php
     - /bin/cp includes/csrf.php $DEPLOYPATH/includes/csrf.php
     - /bin/cp includes/sidebar.php $DEPLOYPATH/includes/sidebar.php
     - /bin/mkdir -p $DEPLOYPATH/auth
@@ -15,17 +16,21 @@ deployment:
     - /bin/cp admin/tampilan/upload_page_image.php $DEPLOYPATH/admin/tampilan/upload_page_image.php
     - /bin/mkdir -p $DEPLOYPATH/ai-studio
     - /bin/cp ai-studio/index.php $DEPLOYPATH/ai-studio/index.php
+    - /bin/cp ai-studio/_helpers.php $DEPLOYPATH/ai-studio/_helpers.php
     - /bin/cp ai-studio/generate.php $DEPLOYPATH/ai-studio/generate.php
     - /bin/cp ai-studio/status.php $DEPLOYPATH/ai-studio/status.php
     - /bin/cp ai-studio/download.php $DEPLOYPATH/ai-studio/download.php
     - /bin/cp ai-studio/rrp.php $DEPLOYPATH/ai-studio/rrp.php
     - /bin/cp ai-studio/generate_rrp.php $DEPLOYPATH/ai-studio/generate_rrp.php
     - /bin/cp ai-studio/sumber.php $DEPLOYPATH/ai-studio/sumber.php
+    - /bin/cp ai-studio/save_to_drive.php $DEPLOYPATH/ai-studio/save_to_drive.php
     - /bin/mkdir -p $DEPLOYPATH/self-healing
     - /bin/cp self-healing/logger.php $DEPLOYPATH/self-healing/
     - /bin/cp self-healing/patch_engine.php $DEPLOYPATH/self-healing/
     - /bin/cp self-healing/dashboard.php $DEPLOYPATH/self-healing/
     - /bin/cp self-healing/admin.php $DEPLOYPATH/self-healing/
+    - /bin/cp self-healing/ai_analyzer.php $DEPLOYPATH/self-healing/
+    - /bin/cp self-healing/health.php $DEPLOYPATH/self-healing/
     - /bin/mkdir -p $DEPLOYPATH/gdrive
     - /bin/cp gdrive/connect.php $DEPLOYPATH/gdrive/
     - /bin/cp gdrive/callback.php $DEPLOYPATH/gdrive/
@@ -51,9 +56,13 @@ deployment:
     - /bin/mkdir -p $DEPLOYPATH/assets/images
     - /bin/cp assets/images/logo-sekolah.svg $DEPLOYPATH/assets/images/logo-sekolah.svg
     - /bin/chmod 644 $DEPLOYPATH/assets/images/logo-sekolah.svg
+    - /bin/cp assets/images/logo-sekolah-ciburayut.svg $DEPLOYPATH/assets/images/logo-sekolah-ciburayut.svg
+    - /bin/chmod 644 $DEPLOYPATH/assets/images/logo-sekolah-ciburayut.svg
+    - /bin/cp assets/js/cg-theme.js $DEPLOYPATH/assets/js/cg-theme.js
     - /bin/cp assets/js/page-image-upload.js $DEPLOYPATH/assets/js/page-image-upload.js
     - /bin/cp assets/js/visual-settings.js $DEPLOYPATH/assets/js/visual-settings.js
     - /bin/cp assets/css/cloud-guru-public-overrides.css $DEPLOYPATH/assets/css/cloud-guru-public-overrides.css
+    - /bin/cp assets/css/cloud-guru-app.css $DEPLOYPATH/assets/css/cloud-guru-app.css
     - /bin/cp assets/css/glass-ui.css $DEPLOYPATH/assets/css/glass-ui.css
     - /bin/cp index.php $DEPLOYPATH/index.php
     - /bin/mkdir -p $DEPLOYPATH/storage

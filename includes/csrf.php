@@ -25,3 +25,20 @@ function cloudguru_csrf_require_valid(): void
         exit('Permintaan ditolak: token keamanan tidak valid. Muat ulang halaman lalu coba lagi.');
     }
 }
+
+function cloudguru_csrf_require_valid_json(?string $providedToken = null): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+    $expected = (string) ($_SESSION['cloudguru_csrf_token'] ?? '');
+    $provided = $providedToken !== null
+        ? $providedToken
+        : (string) ($_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+    if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Token keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}

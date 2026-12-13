@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+require_once dirname(__DIR__) . '/includes/auth.php';
+wajib_login_json();
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -9,10 +11,6 @@ function ai_reply(int $status, array $data) {
     echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
-$loggedIn = !empty($_SESSION['user_id']) || !empty($_SESSION['guru_id']) ||
-            !empty($_SESSION['user']) || !empty($_SESSION['username']) ||
-            !empty($_SESSION['logged_in']) || !empty($_SESSION['cloud_guru_user']);
-if (!$loggedIn) ai_reply(401, ['error' => 'Sesi login tidak ditemukan. Silakan login ulang ke Cloud Guru.']);
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') ai_reply(405, ['error' => 'Gunakan GET.']);
 
 $requestId = (string)($_SESSION['ai_studio_request_id'] ?? '');

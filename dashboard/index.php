@@ -4,12 +4,11 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth.php';
 wajib_login();
 require_once dirname(__DIR__) . '/config/database.php';
-require_once dirname(__DIR__) . '/includes/sidebar.php';
 
-$name = trim((string)($_SESSION['user_name'] ?? $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Pengguna')) ?: 'Pengguna';
+$name = trim((string)($_SESSION['user_name'] ?? $_SESSION['nama'] ?? $_SESSION['nama_user'] ?? $_SESSION['username'] ?? 'Pengguna')) ?: 'Pengguna';
 $role = (string)($_SESSION['role'] ?? 'Guru');
-$isAdmin = in_array(strtolower(trim($role)), ['admin', 'administrator'], true);
-$userId = (int)($_SESSION['user_id'] ?? 0);
+$isAdmin = cg_is_admin();
+$userId = cg_current_user_id();
 
 // Greeting based on WIB server/local hour
 $hour = (int)date('G');
@@ -77,7 +76,10 @@ function dash_e($v): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Dashboard — Cloud Guru</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/images/logo-sekolah-ciburayut.svg">
+  <script src="/assets/js/cg-theme.js?v=1"></script>
   <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
+  <link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=1">
   <style>
     :root{
       --dash-bg:#f0f5fc;
@@ -213,6 +215,7 @@ function dash_e($v): string {
   </style>
 </head>
 <body>
+<?php require_once dirname(__DIR__) . '/includes/sidebar.php'; ?>
 <main class="cg-main-content">
   <div class="dashboard-shell">
     <section class="dashboard-hero">
@@ -221,6 +224,10 @@ function dash_e($v): string {
           <span><?= dash_e($isAdmin ? 'Administrator' : 'Ruang Kerja Guru') ?></span>
           <span>•</span>
           <span><?= dash_e($tanggalIndo) ?></span>
+          <button type="button" class="cg-theme-pill" data-cg-theme-btn onclick="if(window.cgToggleTheme)cgToggleTheme()" style="margin-left:auto" title="Ganti Tema Tampilan">
+            <span data-cg-theme-icon aria-hidden="true">⚡</span>
+            <span data-cg-theme-label>Cyber-Robotics</span>
+          </button>
         </div>
         <h1><?= dash_e($greeting) ?>, <?= dash_e($name) ?></h1>
         <p>Kelola administrasi pembelajaran, simpan dokumen ke Google Drive sekolah, dan buat media pembelajaran digital dalam satu tempat.</p>
@@ -229,9 +236,13 @@ function dash_e($v): string {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span>Unggah &amp; Kelola File</span>
           </a>
-          <a class="hero-btn hero-btn-secondary" href="/ai-studio/index.php">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
-            <span>Buka AI Studio</span>
+          <a class="hero-btn hero-btn-secondary" href="/ai-studio/rrp.php">
+            <?= cg_sidebar_svg('layout') ?>
+            <span>Buat RPP</span>
+          </a>
+          <a class="hero-btn hero-btn-secondary" href="/absensi_sd/index.php">
+            <?= cg_sidebar_svg('school') ?>
+            <span>SICIBU · Absensi &amp; Rapor</span>
           </a>
         </div>
       </div>
@@ -321,8 +332,8 @@ function dash_e($v): string {
           <span class="card-arrow" aria-hidden="true">→</span>
         </div>
         <div>
-          <h3>AI Studio</h3>
-          <p>Ubah foto kegiatan atau ilustrasi pembelajaran menjadi video pendek realistis berbasis AI.</p>
+          <h3>AI Studio Video</h3>
+          <p>Ubah foto kegiatan atau ilustrasi pembelajaran menjadi video pendek realistis dan simpan ke Drive.</p>
         </div>
       </a>
 
@@ -333,10 +344,33 @@ function dash_e($v): string {
         </div>
         <div>
           <h3>Buat RPP</h3>
-          <p>Hasilkan Rencana Pelaksanaan Pembelajaran lengkap, lalu unduh dalam format .DOC.</p>
+          <p>Hasilkan RPP lengkap lalu simpan langsung ke Google Drive (Perencanaan), unduh .DOC, atau cetak.</p>
         </div>
       </a>
 
+      <a class="dashboard-card" href="/ai-studio/sumber.php">
+        <div class="card-top">
+          <div class="card-icon ic-amber"><?= cg_sidebar_svg('book') ?></div>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+        <div>
+          <h3>Buku Sumber RPP</h3>
+          <p>Unggah atau impor materi referensi langsung dari Google Drive sebagai acuan penyusunan RPP.</p>
+        </div>
+      </a>
+
+      <a class="dashboard-card" href="/absensi_sd/index.php">
+        <div class="card-top">
+          <div class="card-icon ic-emerald"><?= cg_sidebar_svg('school') ?></div>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+        <div>
+          <h3>SICIBU · Absensi &amp; e-Rapor</h3>
+          <p>Masuk langsung ke modul presensi siswa, guru, Buku Induk, dan input nilai e-Rapor Merdeka.</p>
+        </div>
+      </a>
+
+      <?php if (cg_sidebar_route_exists('/guru/index.php')): ?>
       <a class="dashboard-card" href="/guru/">
         <div class="card-top">
           <div class="card-icon ic-amber"><?= cg_sidebar_svg('user') ?></div>
@@ -347,6 +381,7 @@ function dash_e($v): string {
           <p>Periksa biodata pendidik, jabatan, dan informasi akun yang terhubung dengan sekolah.</p>
         </div>
       </a>
+      <?php endif; ?>
     </section>
 
     <?php if ($isAdmin): ?>
