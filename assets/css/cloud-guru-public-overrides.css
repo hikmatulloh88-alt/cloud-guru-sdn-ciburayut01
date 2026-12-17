@@ -157,11 +157,11 @@ body{background:#f5f8fb!important;color:#102a43}
 .published-wrap .photo-label{bottom:15px!important;left:15px!important;right:15px!important;border-radius:14px!important;padding:12px 14px!important;background:rgba(4,20,44,.72)!important}
 /* Live stats: compact dashboard strip */
 .published-wrap .school-live-stats{width:min(1280px,calc(100% - 48px))!important;margin:0 auto 52px!important;padding:0!important}
-.published-wrap .school-live-stats-head{padding-top:34px!important;margin-bottom:20px!important}
+.published-wrap .school-live-stats-head{padding-top:34px!important;margin-bottom:24px!important}
 .published-wrap .school-live-stats-head .eyebrow{font-size:11px!important}
 .published-wrap .school-live-stats-head h2{font-size:clamp(27px,3.2vw,38px)!important;margin:6px 0!important}
-.published-wrap .school-live-stats-head p{font-size:13px!important}
-.published-wrap .school-live-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+.published-wrap .school-live-stats-head p{font-size:14px!important;margin:6px 0 0!important}
+.published-wrap .school-live-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;margin-top:0!important}
 .published-wrap .school-live-stat{min-height:148px!important;padding:21px 18px!important;border-radius:20px!important;position:relative!important;overflow:hidden!important;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease!important}
 .published-wrap .school-live-stat:after{content:"";position:absolute;right:-25px;bottom:-40px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.13),transparent 68%);pointer-events:none}
 .published-wrap .school-live-stat:hover{transform:translateY(-4px)!important;box-shadow:0 18px 38px rgba(15,23,42,.10)!important;border-color:#cfe1f5!important}
