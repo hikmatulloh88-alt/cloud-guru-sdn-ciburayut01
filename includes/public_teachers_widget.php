@@ -585,7 +585,7 @@ if (!function_exists('cg_render_public_teachers_showcase')) {
   if (!root || root.dataset.cgInit === '1') return;
   root.dataset.cgInit = '1';
 
-  var members = <?= json_encode($members, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  var members = <?= json_encode($members, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]' ?>;
   if (!Array.isArray(members) || !members.length) return;
 
   var filteredIndices = members.map(function(_, idx){ return idx; });
@@ -602,7 +602,7 @@ if (!function_exists('cg_render_public_teachers_showcase')) {
   var searchQuery = '';
 
   function esc(s) {
-    return String(s ?? '').replace(/[&<>'"]/g, function(c){
+    return String(s == null ? '' : s).replace(/[&<>'"]/g, function(c){
       return ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'})[c];
     });
   }
@@ -620,7 +620,7 @@ if (!function_exists('cg_render_public_teachers_showcase')) {
 
   function currentMemberIndex() {
     if (!filteredIndices.length) return 0;
-    return filteredIndices[posInFiltered] ?? filteredIndices[0];
+    return typeof filteredIndices[posInFiltered] !== 'undefined' ? filteredIndices[posInFiltered] : filteredIndices[0];
   }
 
   function syncStageAndModal() {

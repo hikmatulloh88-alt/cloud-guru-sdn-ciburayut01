@@ -6,6 +6,8 @@ deployment:
     - /bin/cp includes/compat.php $DEPLOYPATH/includes/compat.php
     - /bin/cp includes/auth.php $DEPLOYPATH/includes/auth.php
     - /bin/cp includes/portal_sync.php $DEPLOYPATH/includes/portal_sync.php
+    - /bin/cp includes/public_teachers_widget.php $DEPLOYPATH/includes/public_teachers_widget.php
+    - /bin/chmod 644 $DEPLOYPATH/includes/public_teachers_widget.php
     - /bin/cp includes/csrf.php $DEPLOYPATH/includes/csrf.php
     - /bin/cp includes/sidebar.php $DEPLOYPATH/includes/sidebar.php
     - /bin/mkdir -p $DEPLOYPATH/auth

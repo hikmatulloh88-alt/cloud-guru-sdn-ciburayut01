@@ -4,7 +4,10 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth.php';
 wajib_login();
 require_once dirname(__DIR__) . '/config/database.php';
-require_once dirname(__DIR__) . '/includes/public_teachers_widget.php';
+$widgetFile = dirname(__DIR__) . '/includes/public_teachers_widget.php';
+if (is_file($widgetFile)) {
+    require_once $widgetFile;
+}
 
 function guru_e($v): string
 {
@@ -295,7 +298,7 @@ body{margin:0;min-height:100vh;background:#f0f5fc;color:var(--ink);font:15px/1.5
         <p class="hint">Klik foto atau tombol Data Diri, lalu geser untuk melihat anggota lainnya.</p>
       </div>
     </div>
-    <?= cg_render_public_teachers_showcase($pdo); ?>
+    <?= function_exists('cg_render_public_teachers_showcase') ? cg_render_public_teachers_showcase($pdo) : '<p class="hint">Widget direktori guru belum tersedia.</p>'; ?>
   </div>
 </div>
 </main>

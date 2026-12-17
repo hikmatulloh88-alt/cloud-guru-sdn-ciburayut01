@@ -8,7 +8,9 @@ require_once __DIR__.'/includes/compat.php';
 require_once __DIR__.'/config/database.php';
 require_once __DIR__.'/includes/portal_sync.php';
 require_once __DIR__.'/config/school_stats.php';
-require_once __DIR__.'/includes/public_teachers_widget.php';
+if (is_file(__DIR__.'/includes/public_teachers_widget.php')) {
+    require_once __DIR__.'/includes/public_teachers_widget.php';
+}
 $pageSlug=strtolower(trim((string)($_GET['page']??'home')));
 if(!preg_match('/^[a-z0-9-]{1,120}$/',$pageSlug))$pageSlug='home';
 $settings=['site_name'=>'SDN CIBURAYUT 01','tagline'=>'Portal Informasi Sekolah','site_theme'=>'cyber','logo_url'=>'','favicon_url'=>'','address'=>'Cigombong, Kabupaten Bogor','phone'=>'','email'=>'info@sdnciburayut01.com','whatsapp'=>'','facebook_url'=>'','instagram_url'=>'','youtube_url'=>'','maps_embed_url'=>'','maps_link'=>'','footer_text'=>'© '.date('Y').' SDN Ciburayut 01. Semua hak dilindungi.','primary_color'=>'#1565c0','seo_title'=>'','seo_description'=>'Portal resmi SDN Ciburayut 01. Informasi sekolah, berita, agenda, profil guru, galeri, dan layanan digital.','seo_keywords'=>'SDN Ciburayut 01, sekolah dasar, Ciburayut, Cigombong, Bogor, portal sekolah','seo_author'=>'SDN Ciburayut 01','seo_og_image'=>'','seo_canonical'=>'','seo_robots'=>'index,follow'];
