@@ -5,6 +5,10 @@ declare(strict_types=1);
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+$cgCatalogFile = __DIR__ . '/storage_folders_catalog.php';
+if (is_file($cgCatalogFile)) {
+    require_once $cgCatalogFile;
+}
 
 $cgRole = strtolower(trim((string)($_SESSION['role'] ?? 'guru')));
 $cgIsAdmin = in_array($cgRole, ['admin', 'administrator'], true);
@@ -35,6 +39,11 @@ if (!function_exists('cg_sidebar_svg')) {
             'key' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l3 3M14.5 8.5l2.5 2.5"/></svg>',
             'shield' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>',
             'globe' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+            'star' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+            'monitor' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+            'heart' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+            'database' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>',
+            'file-text' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
             'logout' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
         ];
         return $icons[$name] ?? $icons['folder'];
@@ -277,6 +286,15 @@ body.cg-sidebar-ready .cg-main-content{margin-left:var(--cg-content-offset);tran
     cg_sidebar_link('/storage/index.php?folder=administrasi_folder_id', 'briefcase', 'Administrasi Guru');
     cg_sidebar_link('/storage/index.php?folder=perencanaan_folder_id', 'calendar', 'Perencanaan');
     cg_sidebar_link('/storage/index.php?folder=asesmen_folder_id', 'check-square', 'Asesmen');
+    if (function_exists('cg_storage_folders_catalog')) {
+        $progFolders = array_filter(cg_storage_folders_catalog(), static fn($item) => ($item['group'] ?? '') === 'program');
+        $curFolderQ = (string)($_GET['folder'] ?? '');
+        $progOpen = ($cgPath === '/storage/index.php' && isset($progFolders[$curFolderQ]));
+        echo '<div class="cg-section-title" style="margin-top:10px">Program &amp; Mutu 2026</div>';
+        foreach ($progFolders as $pfKey => $pf) {
+            cg_sidebar_link('/storage/index.php?folder=' . rawurlencode($pfKey), (string)$pf['icon_key'], (string)$pf['short_label']);
+        }
+    }
     cg_sidebar_link('/ai-studio/index.php', 'sparkles', 'AI Studio Video', ['/ai-studio/', '/ai-studio/index.php'], 'AI');
     cg_sidebar_link('/ai-studio/rrp.php', 'layout', 'Buat RPP', ['/ai-studio/rrp.php']);
     cg_sidebar_link('/ai-studio/sumber.php', 'book', 'Buku Sumber RPP', ['/ai-studio/sumber.php']);

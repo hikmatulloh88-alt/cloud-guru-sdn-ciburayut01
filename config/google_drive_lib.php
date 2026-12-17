@@ -4,6 +4,10 @@ declare(strict_types=1);
 /* Google Drive integration library (Master Drive Sekolah + isolasi folder per guru).
  * Keep google_drive.php server-only. */
 require_once __DIR__ . '/database.php';
+$storageCatalogFile = dirname(__DIR__) . '/includes/storage_folders_catalog.php';
+if (is_file($storageCatalogFile)) {
+    require_once $storageCatalogFile;
+}
 $googleDriveConfig = __DIR__ . '/google_drive.php';
 if (!is_file($googleDriveConfig)) {
     throw new RuntimeException('config/google_drive.php belum dibuat, salin dari config/google_drive.example.php.');
@@ -89,6 +93,7 @@ function gdrive_require_tables(): void {
       perencanaan_folder_id VARCHAR(255) DEFAULT NULL,
       asesmen_folder_id VARCHAR(255) DEFAULT NULL,
       school_root_folder_id VARCHAR(255) DEFAULT NULL,
+      extra_folders_json TEXT DEFAULT NULL,
       is_master TINYINT(1) NOT NULL DEFAULT 0,
       uses_master TINYINT(1) NOT NULL DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -106,6 +111,7 @@ function gdrive_require_tables(): void {
         'perencanaan_folder_id'   => 'VARCHAR(255) DEFAULT NULL',
         'asesmen_folder_id'       => 'VARCHAR(255) DEFAULT NULL',
         'school_root_folder_id'   => 'VARCHAR(255) DEFAULT NULL',
+        'extra_folders_json'      => 'TEXT DEFAULT NULL',
         'is_master'               => 'TINYINT(1) NOT NULL DEFAULT 0',
         'uses_master'             => 'TINYINT(1) NOT NULL DEFAULT 0',
     ];
@@ -321,28 +327,83 @@ function gdrive_about(int $userId): array {
     return is_array($r) ? $r : [];
 }
 
+function gdrive_decode_extra_folders(?string $raw): array {
+    $raw = trim((string)$raw);
+    if ($raw === '') return [];
+    $dec = json_decode($raw, true);
+    if (!is_array($dec)) return [];
+    $clean = [];
+    foreach ($dec as $k => $v) {
+        if (is_string($k) && is_string($v) && trim($v) !== '') {
+            $clean[$k] = trim($v);
+        }
+    }
+    return $clean;
+}
+
+function gdrive_allowed_folder_keys(): array {
+    if (function_exists('cg_storage_folders_catalog')) {
+        return array_keys(cg_storage_folders_catalog());
+    }
+    return ['root_folder_id', 'administrasi_folder_id', 'perencanaan_folder_id', 'asesmen_folder_id'];
+}
+
+function gdrive_resolved_folders_map(int $userId, ?array $eff = null): array {
+    if ($eff === null) {
+        $eff = gdrive_effective_connection($userId);
+    }
+    $userRow = $eff['user_row'] ?? null;
+    $masterRow = $eff['master_row'] ?? null;
+    $map = [];
+    if (is_array($userRow)) {
+        foreach (['root_folder_id', 'administrasi_folder_id', 'perencanaan_folder_id', 'asesmen_folder_id'] as $col) {
+            $val = trim((string)($userRow[$col] ?? ''));
+            if ($val !== '') $map[$col] = $val;
+        }
+    }
+    $masterExtra = is_array($masterRow) ? gdrive_decode_extra_folders($masterRow['extra_folders_json'] ?? null) : [];
+    $userExtra = is_array($userRow) ? gdrive_decode_extra_folders($userRow['extra_folders_json'] ?? null) : [];
+    foreach (array_merge($userExtra, $masterExtra) as $k => $v) {
+        if ($v !== '') $map[$k] = $v;
+    }
+    return $map;
+}
+
+function gdrive_folder_accessible(int $userId, string $targetId, array $allowedRoots): bool {
+    if ($targetId === '' || !preg_match('/^[A-Za-z0-9_-]+$/', $targetId)) return false;
+    $allowedSet = [];
+    foreach ($allowedRoots as $r) {
+        $r = trim((string)$r);
+        if ($r !== '') $allowedSet[$r] = true;
+    }
+    if (!$allowedSet) return false;
+    if (isset($allowedSet[$targetId])) return true;
+
+    $curId = $targetId;
+    for ($hop = 0; $hop < 4; $hop++) {
+        $meta = gdrive_api(
+            $userId,
+            'GET',
+            'https://www.googleapis.com/drive/v3/files/' . rawurlencode($curId) . '?fields=id,parents&supportsAllDrives=true'
+        );
+        if (!is_array($meta) || (string)($meta['id'] ?? '') !== $curId) return false;
+        $parents = (array)($meta['parents'] ?? []);
+        if (!$parents) return false;
+        foreach ($parents as $parentId) {
+            if (isset($allowedSet[(string)$parentId])) return true;
+        }
+        $curId = (string)$parents[0];
+    }
+    return false;
+}
+
 function gdrive_file_belongs_to_user(int $userId, string $fileId): bool {
     if ($fileId === '' || !preg_match('/^[A-Za-z0-9_-]+$/', $fileId)) return false;
     $eff = gdrive_effective_connection($userId);
-    $connection = $eff['user_row'] ?? null;
-    if (!$eff['connected'] || !$connection) return false;
-    $allowedParents = array_filter([
-        (string)($connection['root_folder_id'] ?? ''),
-        (string)($connection['administrasi_folder_id'] ?? ''),
-        (string)($connection['perencanaan_folder_id'] ?? ''),
-        (string)($connection['asesmen_folder_id'] ?? ''),
-    ], static fn(string $id): bool => $id !== '');
-    if (!$allowedParents) return false;
-    $meta = gdrive_api(
-        $userId,
-        'GET',
-        'https://www.googleapis.com/drive/v3/files/' . rawurlencode($fileId) . '?fields=id,parents'
-    );
-    if (!is_array($meta) || (string)($meta['id'] ?? '') !== $fileId) return false;
-    foreach ((array)($meta['parents'] ?? []) as $parentId) {
-        if (in_array((string)$parentId, $allowedParents, true)) return true;
-    }
-    return false;
+    if (!$eff['connected']) return false;
+    $resolved = gdrive_resolved_folders_map($userId, $eff);
+    if (!$resolved) return false;
+    return gdrive_folder_accessible($userId, $fileId, array_values($resolved));
 }
 
 function gdrive_user_folder_label(int $userId): string {
@@ -375,7 +436,34 @@ function gdrive_user_folder_label(int $userId): string {
     return $clean . ' (#' . $userId . ')';
 }
 
-function gdrive_ensure_structure(int $userId): void {
+function gdrive_find_folder_by_aliases(int $userId, array $aliases, string $parentId = ''): ?string {
+    $clean = [];
+    foreach ($aliases as $a) {
+        $t = trim((string)$a);
+        if ($t !== '') $clean[] = $t;
+    }
+    if (!$clean) return null;
+    $nameParts = [];
+    foreach ($clean as $a) {
+        $esc = str_replace(["\\", "'"], ["\\\\", "\\'"], $a);
+        $nameParts[] = "name='" . $esc . "'";
+    }
+    $q = '(' . implode(' or ', $nameParts) . ") and mimeType='application/vnd.google-apps.folder' and trashed=false";
+    if ($parentId !== '') {
+        $q .= " and '" . str_replace(["\\", "'"], ["\\\\", "\\'"], $parentId) . "' in parents";
+    }
+    $res = gdrive_api(
+        $userId,
+        'GET',
+        'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($q) . '&fields=files(id,name)&pageSize=10&supportsAllDrives=true&includeItemsFromAllDrives=true'
+    );
+    if (!empty($res['files'][0]['id'])) {
+        return (string)$res['files'][0]['id'];
+    }
+    return null;
+}
+
+function gdrive_ensure_structure(int $userId, bool $forceRefreshExtra = false): void {
     global $pdo;
     $eff = gdrive_effective_connection($userId);
     if (!$eff['connected']) return;
@@ -390,6 +478,7 @@ function gdrive_ensure_structure(int $userId): void {
     }
     if (!$row) return;
 
+    $schoolRootId = '';
     if ($eff['mode'] === 'master') {
         $masterRow = $eff['master_row'];
         $masterId = (int)$masterRow['user_id'];
@@ -401,20 +490,16 @@ function gdrive_ensure_structure(int $userId): void {
         $schoolRootId = trim((string)($masterRow['school_root_folder_id'] ?? ''));
         if ($schoolRootId === '') {
             $schoolName = defined('GOOGLE_DRIVE_ROOT_FOLDER') ? GOOGLE_DRIVE_ROOT_FOLDER : 'Cloud Guru - SDN Ciburayut 01';
-            $foundSchool = gdrive_api(
-                $userId,
-                'GET',
-                'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode("name='" . str_replace("'", "\\'", $schoolName) . "' and mimeType='application/vnd.google-apps.folder' and trashed=false") . '&fields=files(id,name)&pageSize=10'
-            );
-            if (empty($foundSchool['files'][0]['id'])) {
-                $createdSchool = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files', [
+            $foundSchoolId = gdrive_find_folder_by_aliases($userId, [$schoolName]);
+            if (!$foundSchoolId) {
+                $createdSchool = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files?supportsAllDrives=true', [
                     'name'     => $schoolName,
                     'mimeType' => 'application/vnd.google-apps.folder',
                 ]);
+                $schoolRootId = (string)$createdSchool['id'];
             } else {
-                $createdSchool = $foundSchool['files'][0];
+                $schoolRootId = $foundSchoolId;
             }
-            $schoolRootId = (string)$createdSchool['id'];
             $pdo->prepare('UPDATE google_drive_connections SET school_root_folder_id = ? WHERE user_id = ?')
                 ->execute([$schoolRootId, $masterId]);
         }
@@ -423,18 +508,17 @@ function gdrive_ensure_structure(int $userId): void {
         $root = trim((string)($row['root_folder_id'] ?? ''));
         if ($root === '' || $root === $schoolRootId) {
             $guruFolderName = gdrive_user_folder_label($userId);
-            $qUser = "name='" . str_replace("'", "\\'", $guruFolderName) . "' and mimeType='application/vnd.google-apps.folder' and '" . $schoolRootId . "' in parents and trashed=false";
-            $foundUser = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($qUser) . '&fields=files(id,name)&pageSize=10');
-            if (empty($foundUser['files'][0]['id'])) {
-                $createdUser = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files', [
+            $foundUserId = gdrive_find_folder_by_aliases($userId, [$guruFolderName], $schoolRootId);
+            if (!$foundUserId) {
+                $createdUser = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files?supportsAllDrives=true', [
                     'name'     => $guruFolderName,
                     'mimeType' => 'application/vnd.google-apps.folder',
                     'parents'  => [$schoolRootId],
                 ]);
+                $root = (string)$createdUser['id'];
             } else {
-                $createdUser = $foundUser['files'][0];
+                $root = $foundUserId;
             }
-            $root = (string)$createdUser['id'];
             $pdo->prepare('UPDATE google_drive_connections SET root_folder_id = ?, administrasi_folder_id = NULL, perencanaan_folder_id = NULL, asesmen_folder_id = NULL WHERE user_id = ?')
                 ->execute([$root, $userId]);
             $row['administrasi_folder_id'] = null;
@@ -445,29 +529,69 @@ function gdrive_ensure_structure(int $userId): void {
         $root = trim((string)($row['root_folder_id'] ?? ''));
         if ($root === '') {
             $name = defined('GOOGLE_DRIVE_ROOT_FOLDER') ? GOOGLE_DRIVE_ROOT_FOLDER : 'Cloud Guru - SDN Ciburayut 01';
-            $found = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode("name='" . str_replace("'", "\\'", $name) . "' and mimeType='application/vnd.google-apps.folder' and trashed=false") . '&fields=files(id,name)&pageSize=10');
-            if (empty($found['files'][0]['id'])) {
-                $created = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files', ['name' => $name, 'mimeType' => 'application/vnd.google-apps.folder']);
+            $foundId = gdrive_find_folder_by_aliases($userId, [$name]);
+            if (!$foundId) {
+                $created = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files?supportsAllDrives=true', ['name' => $name, 'mimeType' => 'application/vnd.google-apps.folder']);
+                $root = (string)$created['id'];
             } else {
-                $created = $found['files'][0];
+                $root = $foundId;
             }
-            $root = (string)$created['id'];
             $pdo->prepare('UPDATE google_drive_connections SET root_folder_id = ? WHERE user_id = ?')->execute([$root, $userId]);
         }
     }
 
     foreach (['administrasi_folder_id' => 'Administrasi Guru', 'perencanaan_folder_id' => 'Perencanaan', 'asesmen_folder_id' => 'Asesmen'] as $column => $name) {
         if (!empty($row[$column])) continue;
-        $q = "name='" . str_replace("'", "\\'", $name) . "' and mimeType='application/vnd.google-apps.folder' and '" . $root . "' in parents and trashed=false";
-        $found = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($q) . '&fields=files(id,name)&pageSize=10');
-        $folder = $found['files'][0] ?? null;
-        if (!$folder) {
-            $folder = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files', [
+        $foundId = gdrive_find_folder_by_aliases($userId, [$name], $root);
+        if (!$foundId) {
+            $folder = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files?supportsAllDrives=true', [
                 'name'     => $name,
                 'mimeType' => 'application/vnd.google-apps.folder',
                 'parents'  => [$root],
             ]);
+            $foundId = (string)$folder['id'];
         }
-        $pdo->prepare("UPDATE google_drive_connections SET `$column` = ? WHERE user_id = ?")->execute([(string)$folder['id'], $userId]);
+        $pdo->prepare("UPDATE google_drive_connections SET `$column` = ? WHERE user_id = ?")->execute([$foundId, $userId]);
+    }
+
+    /* 3. Pastikan folder program & mutu sekolah tersedia (cocokkan folder bersama di Drive lebih dulu sebelum membuat) */
+    if (function_exists('cg_storage_folders_catalog')) {
+        $isMasterMode = ($eff['mode'] === 'master');
+        $targetOwnerId = $isMasterMode ? (int)$eff['master_row']['user_id'] : $userId;
+        $targetRow = $isMasterMode ? $eff['master_row'] : $row;
+        $extraMap = $forceRefreshExtra ? [] : gdrive_decode_extra_folders($targetRow['extra_folders_json'] ?? null);
+        $extraChanged = false;
+        $schoolCreateParent = ($isMasterMode && $schoolRootId !== '') ? $schoolRootId : $root;
+
+        foreach (cg_storage_folders_catalog() as $fKey => $meta) {
+            if (($meta['scope'] ?? 'personal') !== 'school') continue;
+            if (!empty($extraMap[$fKey])) continue;
+            $aliases = !empty($meta['aliases']) ? (array)$meta['aliases'] : [(string)$meta['drive_name']];
+            // Cek dalam folder induk sekolah, lalu di seluruh Drive (termasuk folder yang dibagikan / Shared with me)
+            $foundExtra = ($schoolCreateParent !== '') ? gdrive_find_folder_by_aliases($userId, $aliases, $schoolCreateParent) : null;
+            if (!$foundExtra) {
+                $foundExtra = gdrive_find_folder_by_aliases($userId, $aliases, '');
+            }
+            if (!$foundExtra && $schoolCreateParent !== '') {
+                $createdExtra = gdrive_api($userId, 'POST', 'https://www.googleapis.com/drive/v3/files?supportsAllDrives=true', [
+                    'name'     => (string)($meta['drive_name'] ?: $meta['label']),
+                    'mimeType' => 'application/vnd.google-apps.folder',
+                    'parents'  => [$schoolCreateParent],
+                ]);
+                $foundExtra = (string)($createdExtra['id'] ?? '');
+            }
+            if (!empty($foundExtra) && is_string($foundExtra)) {
+                $extraMap[$fKey] = $foundExtra;
+                $extraChanged = true;
+            }
+        }
+
+        if ($extraChanged || $forceRefreshExtra) {
+            $jsonVal = json_encode($extraMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($jsonVal !== false) {
+                $pdo->prepare('UPDATE google_drive_connections SET extra_folders_json = ? WHERE user_id = ?')
+                    ->execute([$jsonVal, $targetOwnerId]);
+            }
+        }
     }
 }

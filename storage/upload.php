@@ -42,8 +42,9 @@ try{
  }
  gdrive_ensure_structure($uid);
  $folderKey=(string)($_POST['folder']??'root_folder_id');
- $allowed=['root_folder_id','administrasi_folder_id','perencanaan_folder_id','asesmen_folder_id'];
+ $allowed=gdrive_allowed_folder_keys();
  if(!in_array($folderKey,$allowed,true))$folderKey='root_folder_id';
+ $subFolderId=trim((string)($_POST['sub']??''));
  if(empty($_FILES['file']))throw new RuntimeException('File belum dipilih.');
  $uploadError=(int)$_FILES['file']['error'];
  if($uploadError!==UPLOAD_ERR_OK){
@@ -60,10 +61,13 @@ try{
  }
  $f=$_FILES['file']; $max=defined('GOOGLE_DRIVE_MAX_UPLOAD')?(int)GOOGLE_DRIVE_MAX_UPLOAD:26214400;
  if((int)$f['size']<1||(int)$f['size']>$max)throw new RuntimeException('Ukuran file kosong atau melebihi batas upload server.');
- $q=$pdo->prepare('SELECT * FROM google_drive_connections WHERE user_id=?');$q->execute([$uid]);$conn=$q->fetch(PDO::FETCH_ASSOC);
- $parent=$conn[$folderKey]??'';if(!$parent)throw new RuntimeException('Folder Google Drive belum siap. Hubungkan ulang akun Google Drive.');
+ $resolvedFolders=gdrive_resolved_folders_map($uid);
+ $parent=$resolvedFolders[$folderKey]??'';
+ if($subFolderId!==''&&preg_match('/^[A-Za-z0-9_-]+$/',$subFolderId)&&$parent!==''&&gdrive_folder_accessible($uid,$subFolderId,[$parent])){$parent=$subFolderId;}
+ if(!$parent)throw new RuntimeException('Folder Google Drive belum siap. Hubungkan ulang akun Google Drive.');
  $name=basename((string)$f['name']);$name=preg_replace('/[\x00-\x1F\x7F]/u','',$name);if($name==='')$name='upload-'.date('YmdHis');
  $mime=function_exists('mime_content_type')?(mime_content_type($f['tmp_name'])?:'application/octet-stream'):'application/octet-stream';
- gdrive_api($uid,'POST','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,webViewLink',['name'=>$name,'mimeType'=>$mime,'parents'=>[$parent]],(string)$f['tmp_name'],$mime);
- header('Location: /storage/index.php?folder='.rawurlencode($folderKey).'&uploaded=1',true,303);exit;
+ gdrive_api($uid,'POST','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,size,webViewLink',['name'=>$name,'mimeType'=>$mime,'parents'=>[$parent]],(string)$f['tmp_name'],$mime);
+ $redir='/storage/index.php?folder='.rawurlencode($folderKey).($subFolderId!==''?'&sub='.rawurlencode($subFolderId):'').'&uploaded=1';
+ header('Location: '.$redir,true,303);exit;
 }catch(Throwable $e){error_log('Cloud Guru Drive upload: '.$e->getMessage());http_response_code(400);?><!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upload gagal</title><body style="font:16px system-ui;max-width:700px;margin:40px auto;padding:0 16px"><h2>Upload Google Drive gagal</h2><p><?=htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8')?></p><p><a href="/storage/index.php">Kembali ke Penyimpanan Saya</a></p></body></html><?php }

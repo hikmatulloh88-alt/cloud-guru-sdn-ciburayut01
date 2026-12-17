@@ -4,6 +4,10 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth.php';
 wajib_login();
 require_once dirname(__DIR__) . '/config/database.php';
+$cgCatalogDash = dirname(__DIR__) . '/includes/storage_folders_catalog.php';
+if (is_file($cgCatalogDash)) {
+    require_once $cgCatalogDash;
+}
 
 $name = trim((string)($_SESSION['user_name'] ?? $_SESSION['nama'] ?? $_SESSION['nama_user'] ?? $_SESSION['username'] ?? 'Pengguna')) ?: 'Pengguna';
 $role = (string)($_SESSION['role'] ?? 'Guru');
@@ -79,7 +83,7 @@ function dash_e($v): string {
   <link rel="icon" type="image/png" href="/assets/images/logo-cloud-guru-icon.png?v=1">
   <script src="/assets/js/cg-theme.js?v=1"></script>
   <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
-  <link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">
+  <link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=3">
   <style>
     :root{
       --dash-bg:#f0f5fc;
@@ -207,6 +211,11 @@ function dash_e($v): string {
     .ic-indigo{background:#eef2ff;color:#4338ca}
     .ic-violet{background:#f5f3ff;color:#6d28d9}
     .ic-amber{background:#fffbeb;color:#d97706}
+    .ic-cyan{background:#ecfeff;color:#0891b2}
+    .ic-teal{background:#f0fdfa;color:#0d9488}
+    .ic-rose{background:#fff1f2;color:#e11d48}
+    .ic-orange{background:#fff7ed;color:#ea580c}
+    .dash-folder-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:700}
     .card-arrow{
       width:30px;height:30px;border-radius:999px;display:grid;place-items:center;
       color:#94a3b8;background:#f8fafc;font-size:14px;transition:all .2s ease;
@@ -401,6 +410,31 @@ function dash_e($v): string {
       </a>
       <?php endif; ?>
     </section>
+
+    <?php if (function_exists('cg_storage_folders_catalog')):
+      $dashProgramFolders = array_filter(cg_storage_folders_catalog(), static fn($it) => ($it['group'] ?? '') === 'program');
+      if ($dashProgramFolders):
+    ?>
+    <div class="section-head">
+      <h2>Program &amp; Dokumen Mutu Sekolah (Google Drive)</h2>
+      <span>6 folder terintegrasi siap kelola &amp; arsip</span>
+    </div>
+
+    <section class="dashboard-grid" aria-label="Folder program sekolah">
+      <?php foreach ($dashProgramFolders as $pfKey => $pf): ?>
+        <a class="dashboard-card" href="/storage/index.php?folder=<?= rawurlencode($pfKey) ?>">
+          <div class="card-top">
+            <div class="card-icon ic-<?= dash_e($pf['tone']) ?>"><?= cg_sidebar_svg((string)$pf['icon_key']) ?></div>
+            <span class="card-arrow" aria-hidden="true">→</span>
+          </div>
+          <div>
+            <h3><?= dash_e($pf['label']) ?></h3>
+            <p><?= dash_e($pf['desc']) ?></p>
+          </div>
+        </a>
+      <?php endforeach; ?>
+    </section>
+    <?php endif; endif; ?>
 
     <?php if ($isAdmin): ?>
     <div class="section-head">

@@ -42,6 +42,7 @@ try {
         'administrasi_folder_id' => 'VARCHAR(255) DEFAULT NULL',
         'perencanaan_folder_id' => 'VARCHAR(255) DEFAULT NULL',
         'asesmen_folder_id' => 'VARCHAR(255) DEFAULT NULL',
+        'extra_folders_json' => 'MEDIUMTEXT DEFAULT NULL',
     ] as $driveColumn => $driveDefinition) {
         if (!in_array($driveColumn, $driveColumns, true)) {
             $pdo->exec("ALTER TABLE google_drive_connections ADD COLUMN `$driveColumn` $driveDefinition");
@@ -58,17 +59,45 @@ try {
     error_log('Cloud Guru Drive table initialization: ' . $schemaError->getMessage());
 }
 
+$catalogFile = __DIR__ . '/../includes/storage_folders_catalog.php';
+if (is_file($catalogFile)) {
+    require_once $catalogFile;
+}
+
 $userId = gdrive_user_id();
-$folders = [
+$catalog = function_exists('cg_storage_folders_catalog') ? cg_storage_folders_catalog() : [];
+$folders = function_exists('cg_storage_folder_labels') ? cg_storage_folder_labels() : [
     'root_folder_id' => 'Semua File',
     'administrasi_folder_id' => 'Administrasi Guru',
     'perencanaan_folder_id' => 'Perencanaan',
-    'asesmen_folder_id' => 'Asesmen',
+    'asesmen_folder_id' => 'Asesmen & Evaluasi',
 ];
 $selected = (string)($_GET['folder'] ?? 'root_folder_id');
 if (!isset($folders[$selected])) $selected = 'root_folder_id';
+$selectedMeta = $catalog[$selected] ?? [
+    'key' => $selected,
+    'group' => 'workspace',
+    'scope' => 'personal',
+    'label' => $folders[$selected],
+    'short_label' => $folders[$selected],
+    'desc' => 'Simpan, cari, dan kelola dokumen sekolah dengan praktis di Google Drive.',
+    'badge' => 'Folder',
+    'tone' => 'blue',
+    'icon_key' => 'folder',
+];
+$requestedSub = trim((string)($_GET['sub'] ?? ''));
+if ($requestedSub !== '' && !preg_match('/^[A-Za-z0-9_-]+$/', $requestedSub)) {
+    $requestedSub = '';
+}
+$forceResync = isset($_GET['resync']) && (string)$_GET['resync'] === '1';
 
 $connection = null;
+$resolvedFolders = [];
+$activeParentId = '';
+$activeSubId = '';
+$activeSubName = '';
+$subBreadcrumbs = [];
+$resyncDone = false;
 $masterEmail = '';
 $driveMode = 'none';
 $isDriveAdmin = function_exists('gdrive_is_admin') ? gdrive_is_admin() : false;
@@ -83,13 +112,56 @@ try {
     $driveMode = (string)($eff['mode'] ?? 'none');
     $masterEmail = (string)($eff['email'] ?? '');
     if (!empty($eff['connected'])) {
-        gdrive_ensure_structure($userId);
+        gdrive_ensure_structure($userId, $forceResync);
+        $resyncDone = $forceResync;
         $effAfter = gdrive_effective_connection($userId);
         $connection = $effAfter['user_row'] ?? null;
-        $parent = $connection[$selected] ?? '';
-        if ($parent) {
-            $query = "'" . str_replace("'", "\\'", $parent) . "' in parents and trashed=false";
-            $result = gdrive_api($userId, 'GET', 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($query) . '&pageSize=100&orderBy=folder,name&fields=files(id,name,mimeType,size,modifiedTime,webViewLink)');
+        $resolvedFolders = function_exists('gdrive_resolved_folders_map')
+            ? gdrive_resolved_folders_map($userId, $effAfter)
+            : [];
+        $rootParent = (string)($resolvedFolders[$selected] ?? ($connection[$selected] ?? ''));
+        $activeParentId = $rootParent;
+        if ($requestedSub !== '' && $rootParent !== '' && $requestedSub !== $rootParent) {
+            $canBrowseSub = function_exists('gdrive_folder_accessible')
+                ? gdrive_folder_accessible($userId, $requestedSub, [$rootParent])
+                : false;
+            if ($canBrowseSub) {
+                $activeParentId = $requestedSub;
+                $activeSubId = $requestedSub;
+                $trail = [];
+                $cursor = $requestedSub;
+                for ($depth = 0; $depth < 4; $depth++) {
+                    if ($cursor === '' || $cursor === $rootParent) break;
+                    $meta = gdrive_api(
+                        $userId,
+                        'GET',
+                        'https://www.googleapis.com/drive/v3/files/' . rawurlencode($cursor) . '?supportsAllDrives=true&fields=id,name,parents'
+                    );
+                    $trail[] = [
+                        'id' => (string)($meta['id'] ?? $cursor),
+                        'name' => (string)($meta['name'] ?? 'Subfolder'),
+                    ];
+                    $nextParents = $meta['parents'] ?? [];
+                    $nextId = (is_array($nextParents) && !empty($nextParents[0])) ? (string)$nextParents[0] : '';
+                    if ($nextId === '' || $nextId === $rootParent) break;
+                    $cursor = $nextId;
+                }
+                $subBreadcrumbs = array_reverse($trail);
+                if (!empty($subBreadcrumbs)) {
+                    $lastCrumb = end($subBreadcrumbs);
+                    $activeSubName = (string)($lastCrumb['name'] ?? '');
+                }
+            }
+        }
+        if ($activeParentId !== '') {
+            $query = "'" . str_replace("'", "\\'", $activeParentId) . "' in parents and trashed=false";
+            $result = gdrive_api(
+                $userId,
+                'GET',
+                'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($query)
+                . '&pageSize=100&orderBy=folder,name&supportsAllDrives=true&includeItemsFromAllDrives=true'
+                . '&fields=files(id,name,mimeType,size,modifiedTime,webViewLink)'
+            );
             $files = $result['files'] ?? [];
         }
     }
@@ -115,6 +187,7 @@ function gdrive_file_size($value): string {
     return '—';
 }
 function gdrive_file_category(string $mime): string {
+    if ($mime === 'application/vnd.google-apps.folder') return 'folder';
     if (strpos($mime, 'image/') === 0) return 'image';
     if (
         $mime === 'application/pdf' ||
@@ -165,17 +238,44 @@ function gdrive_file_icon(string $mime, bool $isFolder = false): string {
     if (strpos($mime, 'zip') !== false || strpos($mime, 'rar') !== false) return '🗜️';
     return '📄';
 }
-$isConnected = ($oauthConfigured && !$tokenBroken && $driveMode !== 'none' && $connection && !empty($connection['root_folder_id']));
+$isConnected = ($oauthConfigured && !$tokenBroken && $driveMode !== 'none' && !empty($resolvedFolders));
+$currentLocationLabel = $activeSubName !== ''
+    ? ($folders[$selected] . ' / ' . $activeSubName)
+    : $folders[$selected];
+$workspaceFolders = [];
+$programFolders = [];
+foreach ($catalog as $cKey => $cItem) {
+    if (($cItem['group'] ?? 'workspace') === 'program') {
+        $programFolders[$cKey] = $cItem;
+    } else {
+        $workspaceFolders[$cKey] = $cItem;
+    }
+}
+if (!$workspaceFolders) {
+    foreach ($folders as $fKey => $fLabel) {
+        $workspaceFolders[$fKey] = [
+            'key' => $fKey,
+            'group' => 'workspace',
+            'scope' => 'personal',
+            'label' => $fLabel,
+            'short_label' => $fLabel,
+            'desc' => 'Dokumen folder ' . $fLabel . ' di Google Drive.',
+            'badge' => 'Ruang Kerja',
+            'tone' => 'blue',
+            'icon_key' => 'folder',
+        ];
+    }
+}
 ?><!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?= h($folders[$selected]) ?> — Penyimpanan Cloud Guru</title>
+<title><?= h($currentLocationLabel) ?> — Penyimpanan Cloud Guru</title>
 <link rel="icon" type="image/png" href="/assets/images/logo-cloud-guru-icon.png?v=1">
 <script src="/assets/js/cg-theme.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/glass-ui.css?v=4">
-<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=2">
+<link rel="stylesheet" href="/assets/css/cloud-guru-app.css?v=3">
 <style>
 :root{
   color-scheme:light;
@@ -292,22 +392,120 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 .file-chip-size{font-size:12px;color:var(--muted);flex:none}
 .helper{display:flex;align-items:center;gap:7px;margin:10px 2px 0;color:var(--muted);font-size:12px}
 
-/* Folder Tabs & Search/Filter Toolbar */
-.folder-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}
-.folder-nav form{flex:none;margin:0}
-.folder-tab{
-  min-height:40px;padding:8px 15px;border:1px solid #e2e8f0;border-radius:12px;
-  background:#fff;color:#475569;font-size:13px;font-weight:700;box-shadow:none;
+.status-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn-ghost{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 15px;
+  border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#1e293b;
+  text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;
+  transition:all .18s ease;
 }
-.folder-tab:hover{border-color:#93c5fd;background:#f0f9ff;color:#1d4ed8;box-shadow:none;transform:none}
-.folder-tab.active{
-  border-color:#1d4ed8;background:#eff6ff;color:#1d4ed8;
-  box-shadow:inset 0 0 0 1px #bfdbfe;
+.btn-ghost:hover{border-color:#93c5fd;background:#f0f9ff;color:#1d4ed8;transform:translateY(-1px)}
+
+/* Tone Swatches for Folder Icons */
+.ic-blue{background:#eff6ff;color:#1d4ed8}
+.ic-sky{background:#f0f9ff;color:#0284c7}
+.ic-emerald{background:#ecfdf5;color:#059669}
+.ic-indigo{background:#eef2ff;color:#4338ca}
+.ic-violet{background:#f5f3ff;color:#6d28d9}
+.ic-amber{background:#fffbeb;color:#d97706}
+.ic-cyan{background:#ecfeff;color:#0891b2}
+.ic-teal{background:#f0fdfa;color:#0d9488}
+.ic-rose{background:#fff1f2;color:#e11d48}
+.ic-orange{background:#fff7ed;color:#ea580c}
+
+/* Visual Folder Showcase Grid */
+.cg-folder-group{margin-top:6px}
+.cg-folder-group + .cg-folder-group{
+  margin-top:24px;padding-top:22px;border-top:1px solid #e2e8f0;
 }
+.cg-folder-group-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.cg-folder-group-title{
+  margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:#0f172a;
+}
+.cg-folder-group-sub{font-size:12.5px;color:var(--muted);font-weight:500}
+.cg-folder-grid{display:grid;gap:14px}
+.cg-folder-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cg-folder-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.cg-folder-card{
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;
+  min-width:0;padding:16px 17px;border:1px solid #e2e8f0;border-radius:17px;
+  background:#fff;color:var(--ink);text-decoration:none;
+  box-shadow:0 4px 14px rgba(15,35,68,.04);
+  transition:transform .18s cubic-bezier(.4,0,.2,1),border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.cg-folder-card:hover{
+  transform:translateY(-2px);border-color:#93c5fd;background:#fafcff;
+  box-shadow:0 12px 26px rgba(15,76,156,.09);
+}
+.cg-folder-card.is-active{
+  border-color:#1d4ed8;
+  background:linear-gradient(155deg,#eff6ff 0%,#ffffff 100%);
+  box-shadow:0 0 0 1px #93c5fd,0 12px 26px rgba(29,78,216,.13);
+}
+.cg-folder-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cg-folder-icon{
+  display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:12px;
+  transition:transform .18s ease;
+}
+.cg-folder-card:hover .cg-folder-icon{transform:scale(1.06)}
+.cg-folder-icon svg{width:20px;height:20px}
+.cg-folder-badge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  border:1px solid #e2e8f0;background:#f8fafc;color:#475569;
+  font-size:10.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;
+}
+.cg-folder-card.is-active .cg-folder-badge{
+  border-color:#bfdbfe;background:#dbeafe;color:#1e40af;
+}
+.cg-folder-title{
+  margin:0;font-size:13.8px;font-weight:800;line-height:1.4;color:#0f172a;
+  overflow-wrap:anywhere;letter-spacing:-.01em;
+}
+.cg-folder-desc{
+  margin:5px 0 0;font-size:12px;line-height:1.48;color:var(--muted);
+}
+.cg-folder-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:2px;padding-top:10px;border-top:1px dashed #e2e8f0;
+  font-size:11.5px;font-weight:700;color:#64748b;
+}
+.cg-folder-state{display:inline-flex;align-items:center;gap:6px}
+.cg-folder-dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+.cg-folder-dot.is-ready{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.16)}
+.cg-folder-card.is-active .cg-folder-foot{color:#1d4ed8;border-top-color:#bfdbfe}
+.cg-folder-card:hover .cg-folder-arrow{transform:translateX(2px);color:#1d4ed8}
+.cg-folder-arrow{transition:transform .18s ease}
+
+/* Breadcrumb & View Controls */
+.cg-breadcrumb{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:0 0 14px;padding:10px 14px;border:1px solid #dbeafe;border-radius:12px;
+  background:#f8fbff;font-size:13px;font-weight:700;color:#334155;
+}
+.cg-breadcrumb a{color:#1d4ed8;text-decoration:none}
+.cg-breadcrumb a:hover{text-decoration:underline}
+.cg-breadcrumb .sep{color:#94a3b8}
+.cg-breadcrumb .cur{color:#0f172a;font-weight:800;overflow-wrap:anywhere}
 
 .toolbar{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin-top:14px;padding-top:14px;border-top:1px solid #eef2f6;
+  margin-top:6px;padding-top:14px;border-top:1px solid #eef2f6;
+}
+.toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cg-view-toggle{display:inline-flex;align-items:center;gap:4px}
+.cg-view-toggle button{
+  min-height:34px;padding:6px 11px;border:1px solid #e2e8f0;border-radius:9px;
+  background:#fff;color:#64748b;font-size:12px;font-weight:700;box-shadow:none;
+}
+.cg-view-toggle button:hover{
+  border-color:#cbd5e1;background:#f8fafc;color:#0f172a;box-shadow:none;transform:none;filter:none;
+}
+.cg-view-toggle button.is-active{
+  background:#0f4c9c;border-color:#0f4c9c;color:#fff;
 }
 .search-box{position:relative;flex:1;min-width:220px;max-width:360px}
 .search-box input{
@@ -335,8 +533,18 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
   border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;white-space:nowrap;
 }
 
-/* File Grid */
+/* File Grid & List View */
 .drive-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;margin-top:18px}
+.drive-grid.is-list{grid-template-columns:1fr;gap:10px}
+.drive-grid.is-list .drive-file{
+  display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:12px;
+  padding:8px 10px;border-radius:14px;
+}
+.drive-grid.is-list .drive-preview{height:48px;border-radius:11px}
+.drive-grid.is-list .drive-icon{font-size:24px}
+.drive-grid.is-list .drive-file-info{min-height:0;padding:0 6px 0 0;border-top:0}
+.drive-grid.is-list .drive-actions{position:static;justify-self:end}
+.drive-grid.is-list .drive-menu{right:10px;bottom:48px}
 .drive-file{
   position:relative;min-width:0;overflow:visible;border:1px solid #e2e8f0;border-radius:16px;
   background:#fff;transition:all .2s ease;
@@ -384,19 +592,29 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 .empty-state strong{color:#0f172a;font-size:15px}
 .empty-state p{margin:0;font-size:13px}
 
+@media(max-width:1120px){
+  .cg-folder-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cg-folder-grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:900px){
   .cg-main-content{padding:22px 18px 56px}
   .hero{padding:24px 22px}
   .hero-art{display:none}
   .status-card{flex-direction:column;align-items:flex-start}
-  .status-card>.btn{width:100%}
-  .drive-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .status-actions{width:100%}
+  .status-actions>*{flex:1}
+  .drive-grid:not(.is-list){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media(max-width:580px){
+  .cg-folder-grid.cols-4,
+  .cg-folder-grid.cols-3{grid-template-columns:1fr}
 }
 @media(max-width:480px){
   .panel{padding:18px}
   .upload-bar{flex-direction:column;align-items:stretch}
   .upload-bar button{width:100%}
   .drive-preview{height:115px}
+  .drive-grid.is-list .drive-preview{height:44px}
 }
 </style>
 </head>
@@ -406,12 +624,12 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
 <div class="wrap">
   <section class="hero">
     <div class="hero-copy">
-      <div class="eyebrow">GOOGLE DRIVE TERINTEGRASI</div>
-      <h1><?= h($folders[$selected]) ?></h1>
-      <p>Simpan, cari, dan kelola dokumen sekolah dengan praktis. Semua berkas tersimpan aman di akun Google Drive Anda.</p>
+      <div class="eyebrow">GOOGLE DRIVE · <?= h(strtoupper((string)($selectedMeta['badge'] ?? 'FOLDER'))) ?></div>
+      <h1><?= h($currentLocationLabel) ?></h1>
+      <p><?= h((string)($selectedMeta['desc'] ?? 'Simpan, cari, dan kelola dokumen sekolah dengan praktis di Google Drive.')) ?></p>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+      <?= function_exists('cg_storage_folder_svg') ? cg_storage_folder_svg((string)($selectedMeta['icon_key'] ?? 'folder')) : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>' ?>
     </div>
   </section>
 
@@ -431,30 +649,121 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
         <?php endif; ?>
       </div>
     </div>
-    <?php if ($isDriveAdmin): ?>
-      <a class="btn" href="/gdrive/connect.php"><?= $isConnected ? 'Ganti / Hubungkan Ulang Drive Pusat' : 'Hubungkan Master Google Drive' ?></a>
-    <?php endif; ?>
+    <div class="status-actions">
+      <?php if ($isConnected): ?>
+        <a class="btn-ghost" href="/storage/index.php?folder=<?= rawurlencode($selected) ?><?= $activeSubId !== '' ? '&sub=' . rawurlencode($activeSubId) : '' ?>&resync=1" title="Cocokkan ulang folder bersama di Google Drive">↻ Sinkronkan Folder</a>
+      <?php endif; ?>
+      <?php if ($isDriveAdmin): ?>
+        <a class="btn" href="/gdrive/connect.php"><?= $isConnected ? 'Ganti Drive Pusat' : 'Hubungkan Master Google Drive' ?></a>
+      <?php endif; ?>
+    </div>
   </section>
 
   <div class="alerts" aria-live="polite">
     <?php if (isset($_GET['gdrive']) && $_GET['gdrive'] === 'connected'): ?><p class="notice">✓ Google Drive berhasil dihubungkan.</p><?php endif; ?>
-    <?php if (isset($_GET['uploaded']) && $_GET['uploaded'] === '1'): ?><p class="notice">✓ File berhasil diunggah ke folder <?= h($folders[$selected]) ?>.</p><?php endif; ?>
+    <?php if ($resyncDone && $error === ''): ?><p class="notice">✓ Struktur &amp; daftar folder Google Drive berhasil disinkronkan.</p><?php endif; ?>
+    <?php if (isset($_GET['uploaded']) && $_GET['uploaded'] === '1'): ?><p class="notice">✓ File berhasil diunggah ke folder <?= h($currentLocationLabel) ?>.</p><?php endif; ?>
     <?php if (isset($_GET['deleted']) && $_GET['deleted'] === '1'): ?><p class="notice">✓ File berhasil dihapus dari Google Drive.</p><?php endif; ?>
     <?php if ($error !== ''): ?><p class="notice error">⚠ <?= h($error) ?></p><?php endif; ?>
   </div>
 
+  <section class="panel" aria-label="Pilih Folder Penyimpanan">
+    <div class="panel-heading">
+      <div>
+        <h2>Direktori Folder Cloud Guru</h2>
+        <p>Pilih folder ruang kerja pribadi maupun folder program &amp; mutu sekolah yang tersinkron ke Google Drive.</p>
+      </div>
+      <span class="file-count"><?= count($catalog ?: $folders) ?> folder tersedia</span>
+    </div>
+
+    <div class="cg-folder-group">
+      <div class="cg-folder-group-head">
+        <h3 class="cg-folder-group-title">📂 Ruang Kerja Guru</h3>
+        <span class="cg-folder-group-sub">Folder utama &amp; perangkat pembelajaran Anda</span>
+      </div>
+      <div class="cg-folder-grid cols-4">
+        <?php foreach ($workspaceFolders as $fKey => $fMeta):
+          $isActive = ($selected === $fKey);
+          $isLinked = !empty($resolvedFolders[$fKey]);
+          $fTone = (string)($fMeta['tone'] ?? 'blue');
+          $fIconSvg = function_exists('cg_storage_folder_svg')
+            ? cg_storage_folder_svg((string)($fMeta['icon_key'] ?? 'folder'))
+            : '';
+        ?>
+        <a class="cg-folder-card <?= $isActive ? 'is-active' : '' ?>" href="/storage/index.php?folder=<?= rawurlencode($fKey) ?>#isi-folder" <?= $isActive ? 'aria-current="page"' : '' ?>>
+          <div class="cg-folder-top">
+            <span class="cg-folder-icon ic-<?= h($fTone) ?>" aria-hidden="true"><?= $fIconSvg ?></span>
+            <span class="cg-folder-badge"><?= $isActive ? 'Sedang Dibuka' : h((string)($fMeta['badge'] ?? 'Ruang Kerja')) ?></span>
+          </div>
+          <div>
+            <h4 class="cg-folder-title"><?= h((string)($fMeta['label'] ?? $fKey)) ?></h4>
+            <p class="cg-folder-desc"><?= h((string)($fMeta['desc'] ?? '')) ?></p>
+          </div>
+          <div class="cg-folder-foot">
+            <span class="cg-folder-state">
+              <span class="cg-folder-dot <?= $isLinked ? 'is-ready' : '' ?>"></span>
+              <?= $isActive ? 'Folder aktif' : ($isLinked ? 'Tersinkron Drive' : 'Siap dihubungkan') ?>
+            </span>
+            <span class="cg-folder-arrow" aria-hidden="true">→</span>
+          </div>
+        </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+
+    <?php if ($programFolders): ?>
+    <div class="cg-folder-group">
+      <div class="cg-folder-group-head">
+        <h3 class="cg-folder-group-title">🏫 Dokumen Program &amp; Mutu Sekolah</h3>
+        <span class="cg-folder-group-sub">Folder G7KAIH, Digitalisasi, PPK, Dapodik 2026, SPMI 2026 &amp; SK SPMB 2026/2027</span>
+      </div>
+      <div class="cg-folder-grid cols-3">
+        <?php foreach ($programFolders as $fKey => $fMeta):
+          $isActive = ($selected === $fKey);
+          $isLinked = !empty($resolvedFolders[$fKey]);
+          $fTone = (string)($fMeta['tone'] ?? 'cyan');
+          $fIconSvg = function_exists('cg_storage_folder_svg')
+            ? cg_storage_folder_svg((string)($fMeta['icon_key'] ?? 'folder'))
+            : '';
+        ?>
+        <a class="cg-folder-card <?= $isActive ? 'is-active' : '' ?>" href="/storage/index.php?folder=<?= rawurlencode($fKey) ?>#isi-folder" <?= $isActive ? 'aria-current="page"' : '' ?>>
+          <div class="cg-folder-top">
+            <span class="cg-folder-icon ic-<?= h($fTone) ?>" aria-hidden="true"><?= $fIconSvg ?></span>
+            <span class="cg-folder-badge"><?= $isActive ? 'Sedang Dibuka' : h((string)($fMeta['badge'] ?? 'Program')) ?></span>
+          </div>
+          <div>
+            <h4 class="cg-folder-title"><?= h((string)($fMeta['label'] ?? $fKey)) ?></h4>
+            <p class="cg-folder-desc"><?= h((string)($fMeta['desc'] ?? '')) ?></p>
+          </div>
+          <div class="cg-folder-foot">
+            <span class="cg-folder-state">
+              <span class="cg-folder-dot <?= $isLinked ? 'is-ready' : '' ?>"></span>
+              <?= $isActive ? 'Folder aktif' : ($isLinked ? 'Tersinkron Drive' : 'Siap dihubungkan') ?>
+            </span>
+            <span class="cg-folder-arrow" aria-hidden="true">→</span>
+          </div>
+        </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+  </section>
+
   <?php if ($isConnected): ?>
-  <section class="panel">
+  <section class="panel" id="unggah-dokumen">
     <div class="panel-heading">
       <div>
         <h2>Unggah Dokumen Baru</h2>
         <p>Seret file ke kotak di bawah atau klik untuk memilih file dari perangkat Anda.</p>
       </div>
-      <span class="file-count">Folder tujuan: <?= h($folders[$selected]) ?></span>
+      <span class="file-count">Folder tujuan: <?= h($currentLocationLabel) ?></span>
     </div>
     <form id="uploadForm" action="/storage/upload.php" method="post" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="<?= h(cloudguru_csrf_token()) ?>">
       <input type="hidden" name="folder" value="<?= h($selected) ?>">
+      <?php if ($activeSubId !== ''): ?>
+        <input type="hidden" name="sub" value="<?= h($activeSubId) ?>">
+      <?php endif; ?>
       <div class="dropzone" id="dropZone">
         <input id="fileInput" type="file" name="file" required aria-label="Pilih file untuk diunggah">
         <div class="dz-icon" aria-hidden="true">
@@ -472,28 +781,34 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
         <button type="submit" id="uploadSubmitBtn">↑ Unggah Sekarang</button>
       </div>
     </form>
-    <div class="helper">🔒 File disimpan langsung ke folder pribadi Google Drive Anda dan hanya dapat diakses melalui akun Anda.</div>
+    <div class="helper">🔒 File disimpan langsung ke folder Google Drive sekolah/guru yang terhubung aman.</div>
   </section>
   <?php endif; ?>
 
-  <section class="panel">
+  <section class="panel" id="isi-folder">
     <div class="panel-heading">
       <div>
-        <h2>Jelajahi Folder</h2>
-        <p>Pindah antarfolder kerja atau cari dokumen secara instan.</p>
+        <h2>Isi Folder: <?= h($currentLocationLabel) ?></h2>
+        <p>Telusuri berkas dan subfolder di dalam <?= h($currentLocationLabel) ?> secara cepat.</p>
       </div>
       <?php if ($isConnected): ?>
         <span class="file-count" id="visibleCount"><?= count($files) ?> item</span>
       <?php endif; ?>
     </div>
 
-    <nav class="folder-nav" aria-label="Pilih folder">
-      <?php foreach ($folders as $key => $label): ?>
-        <form method="get">
-          <button class="folder-tab <?= $selected === $key ? 'active' : '' ?>" type="submit" name="folder" value="<?= h($key) ?>" <?= $selected === $key ? 'aria-current="page"' : '' ?>><?= h($label) ?></button>
-        </form>
+    <?php if ($isConnected && $activeSubId !== '' && !empty($subBreadcrumbs)): ?>
+    <nav class="cg-breadcrumb" aria-label="Jejak folder">
+      <a href="/storage/index.php?folder=<?= rawurlencode($selected) ?>#isi-folder"><?= h((string)($selectedMeta['short_label'] ?? $folders[$selected])) ?></a>
+      <?php foreach ($subBreadcrumbs as $cIdx => $crumb): ?>
+        <span class="sep" aria-hidden="true">/</span>
+        <?php if ($cIdx < count($subBreadcrumbs) - 1): ?>
+          <a href="/storage/index.php?folder=<?= rawurlencode($selected) ?>&sub=<?= rawurlencode((string)$crumb['id']) ?>#isi-folder"><?= h((string)$crumb['name']) ?></a>
+        <?php else: ?>
+          <span class="cur"><?= h((string)$crumb['name']) ?></span>
+        <?php endif; ?>
       <?php endforeach; ?>
     </nav>
+    <?php endif; ?>
 
     <?php if ($isConnected): ?>
       <?php if ($files): ?>
@@ -503,11 +818,18 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
           <input id="fileSearch" type="search" placeholder="Cari nama file di folder ini..." aria-label="Cari nama file">
           <button type="button" class="search-clear" id="searchClear" aria-label="Hapus pencarian">×</button>
         </div>
-        <div class="filter-pills" role="group" aria-label="Filter jenis file">
-          <button type="button" class="filter-pill is-active" data-filter="all">Semua</button>
-          <button type="button" class="filter-pill" data-filter="doc">Dokumen &amp; PDF</button>
-          <button type="button" class="filter-pill" data-filter="sheet">Excel &amp; Slide</button>
-          <button type="button" class="filter-pill" data-filter="image">Gambar</button>
+        <div class="toolbar-right">
+          <div class="filter-pills" role="group" aria-label="Filter jenis file">
+            <button type="button" class="filter-pill is-active" data-filter="all">Semua</button>
+            <button type="button" class="filter-pill" data-filter="folder">Folder</button>
+            <button type="button" class="filter-pill" data-filter="doc">Dokumen &amp; PDF</button>
+            <button type="button" class="filter-pill" data-filter="sheet">Excel &amp; Slide</button>
+            <button type="button" class="filter-pill" data-filter="image">Gambar</button>
+          </div>
+          <div class="cg-view-toggle" role="group" aria-label="Mode tampilan">
+            <button type="button" class="is-active" data-view="grid" title="Tampilan Grid">⊞ Grid</button>
+            <button type="button" data-view="list" title="Tampilan Daftar">☰ Daftar</button>
+          </div>
         </div>
       </div>
       <?php endif; ?>
@@ -515,8 +837,8 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
       <?php if (!$files): ?>
         <div class="empty-state">
           <div class="empty-icon" aria-hidden="true">📂</div>
-          <strong>Folder <?= h($folders[$selected]) ?> masih kosong</strong>
-          <p>Unggah file pertama Anda menggunakan kotak unggah di atas.</p>
+          <strong>Folder <?= h($currentLocationLabel) ?> masih kosong</strong>
+          <p>Unggah dokumen pertama Anda menggunakan kotak unggah di atas.</p>
         </div>
       <?php else: ?>
         <div class="drive-grid" id="driveGrid">
@@ -530,7 +852,8 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
             $fileSize = gdrive_file_size($file['size'] ?? null);
             $openUrl = (string)($file['webViewLink'] ?? '');
             $fallbackUrl = '/storage/download.php?id=' . rawurlencode($fileId);
-            $targetUrl = $openUrl !== '' ? $openUrl : $fallbackUrl;
+            $subBrowseUrl = '/storage/index.php?folder=' . rawurlencode($selected) . '&sub=' . rawurlencode($fileId) . '#isi-folder';
+            $targetUrl = $isFolder ? $subBrowseUrl : ($openUrl !== '' ? $openUrl : $fallbackUrl);
         ?>
           <article class="drive-file" data-name="<?= h(strtolower($fileName)) ?>" data-cat="<?= h($fileCat) ?>">
             <div class="drive-preview">
@@ -538,22 +861,29 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
                 <img loading="lazy" src="/storage/thumbnail.php?id=<?= rawurlencode($fileId) ?>" alt="<?= h($fileName) ?>" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
               <?php endif; ?>
               <div class="drive-icon" <?= $isImage ? 'style="display:none"' : '' ?>><?= h(gdrive_file_icon($fileMime, $isFolder)) ?></div>
-              <a class="drive-preview-link" href="<?= h($targetUrl) ?>" target="_blank" rel="noopener" aria-label="Buka <?= h($fileName) ?>"></a>
+              <a class="drive-preview-link" href="<?= h($targetUrl) ?>" <?= $isFolder ? '' : 'target="_blank" rel="noopener"' ?> aria-label="Buka <?= h($fileName) ?>"></a>
             </div>
             <div class="drive-file-info">
-              <a class="drive-file-name" href="<?= h($targetUrl) ?>" target="_blank" rel="noopener" title="<?= h($fileName) ?>"><?= h($fileName) ?></a>
+              <a class="drive-file-name" href="<?= h($targetUrl) ?>" <?= $isFolder ? '' : 'target="_blank" rel="noopener"' ?> title="<?= h($fileName) ?>"><?= h($fileName) ?></a>
               <div class="drive-meta"><?= h(gdrive_file_type_label($fileMime, $fileName)) ?><?php if (!$isFolder && $fileSize !== '—'): ?> · <?= h($fileSize) ?><?php endif; ?></div>
             </div>
             <details class="drive-actions">
               <summary aria-label="Opsi file">⋮</summary>
               <div class="drive-menu">
-                <a href="<?= h($fallbackUrl) ?>">⬇ Unduh File</a>
+                <?php if ($isFolder): ?>
+                  <a href="<?= h($subBrowseUrl) ?>">📂 Buka Subfolder</a>
+                <?php else: ?>
+                  <a href="<?= h($fallbackUrl) ?>">⬇ Unduh File</a>
+                <?php endif; ?>
                 <?php if ($openUrl !== ''): ?><a href="<?= h($openUrl) ?>" target="_blank" rel="noopener">↗ Buka di Drive</a><?php endif; ?>
-                <form method="post" action="/storage/delete.php" onsubmit="return confirm('Hapus file ini secara permanen dari Google Drive?')">
+                <form method="post" action="/storage/delete.php" onsubmit="return confirm('Hapus item ini secara permanen dari Google Drive?')">
                   <input type="hidden" name="csrf_token" value="<?= h(cloudguru_csrf_token()) ?>">
                   <input type="hidden" name="id" value="<?= h($fileId) ?>">
                   <input type="hidden" name="folder" value="<?= h($selected) ?>">
-                  <button class="danger" type="submit">🗑 Hapus File</button>
+                  <?php if ($activeSubId !== ''): ?>
+                    <input type="hidden" name="sub" value="<?= h($activeSubId) ?>">
+                  <?php endif; ?>
+                  <button class="danger" type="submit">🗑 Hapus <?= $isFolder ? 'Folder' : 'File' ?></button>
                 </form>
               </div>
             </details>
@@ -570,7 +900,7 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
       <div class="empty-state">
         <div class="empty-icon" aria-hidden="true">☁️</div>
         <strong>Hubungkan Google Drive untuk mulai</strong>
-        <p>Klik tombol "Hubungkan Google Drive" di atas agar folder Administrasi, Perencanaan, dan Asesmen siap digunakan.</p>
+        <p>Klik tombol "Hubungkan Master Google Drive" di atas agar semua folder ruang kerja dan 6 folder program &amp; mutu sekolah siap digunakan.</p>
       </div>
     <?php endif; ?>
   </section>
@@ -674,6 +1004,28 @@ button:disabled{opacity:.6;cursor:wait;transform:none}
       applyFileFilter();
     });
   });
+
+  // Grid / List view toggle
+  var viewBtns = document.querySelectorAll('.cg-view-toggle button[data-view]');
+  function setViewMode(mode){
+    if (!grid) return;
+    var isList = mode === 'list';
+    grid.classList.toggle('is-list', isList);
+    viewBtns.forEach(function(b){
+      b.classList.toggle('is-active', (b.getAttribute('data-view') || 'grid') === mode);
+    });
+    try { localStorage.setItem('cg_storage_view', mode); } catch (_err) {}
+  }
+  if (grid && viewBtns.length){
+    var savedView = 'grid';
+    try { savedView = localStorage.getItem('cg_storage_view') || 'grid'; } catch (_err) {}
+    if (savedView === 'list') setViewMode('list');
+    viewBtns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        setViewMode(btn.getAttribute('data-view') || 'grid');
+      });
+    });
+  }
 
   // Close open file action dropdowns when clicking outside
   document.addEventListener('click', function(e){

@@ -13,31 +13,17 @@ try {
         exit;
     }
 
-    $eff = gdrive_effective_connection($uid);
-    $connection = $eff['user_row'] ?? null;
-    if (!$eff['connected'] || !$connection) {
+    if (!gdrive_file_belongs_to_user($uid, $id)) {
         http_response_code(404);
         exit;
     }
 
-    // Only proxy thumbnails for files belonging to this user's Cloud Guru Drive folders.
     $meta = gdrive_api(
         $uid,
         'GET',
-        'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?fields=id,mimeType,thumbnailLink,parents'
+        'https://www.googleapis.com/drive/v3/files/' . rawurlencode($id) . '?fields=id,mimeType,thumbnailLink&supportsAllDrives=true'
     );
     if (!is_array($meta) || ($meta['id'] ?? '') !== $id || strpos((string)($meta['mimeType'] ?? ''), 'image/') !== 0) {
-        http_response_code(404);
-        exit;
-    }
-
-    $allowedParents = array_filter([
-        (string)($connection['root_folder_id'] ?? ''),
-        (string)($connection['administrasi_folder_id'] ?? ''),
-        (string)($connection['perencanaan_folder_id'] ?? ''),
-        (string)($connection['asesmen_folder_id'] ?? ''),
-    ]);
-    if (!array_intersect((array)($meta['parents'] ?? []), $allowedParents)) {
         http_response_code(404);
         exit;
     }
