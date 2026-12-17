@@ -101,7 +101,7 @@ foreach ($autoPublishedPages as $pageItem) {
 }
 $navbar['navbar_items'] = $cleanNav;
 /* Ensure published pages remain discoverable even if the old navigation toggle was disabled. */
-if ($autoAddedPageCount > 0 || count($autoPublishedPages) > 0) $navbar['navbar_enabled'] = true;
+if (!empty($cleanNav)) $navbar['navbar_enabled'] = true;
 if(trim((string)$navbar['navbar_cta_url'])===''||$navbar['navbar_cta_url']==='#')$navbar['navbar_cta_url']='/auth/login.php';
 $header=['header_height'=>'78','header_sticky'=>'1','header_transparent'=>'0','header_bg'=>'#ffffff','header_overlay'=>'0','header_logo_width'=>'46','header_align'=>'between'];
 try{$q=$pdo->query("SELECT setting_key,setting_value FROM website_builder_settings WHERE setting_key LIKE 'header_%'");foreach($q as $r)if(array_key_exists($r['setting_key'],$header))$header[$r['setting_key']]=$r['setting_value'];}catch(Throwable $e){}
@@ -218,6 +218,7 @@ if ($pageSlug === 'home') {
     $heroTitle = trim((string)($settings['hero_title'] ?? '')) ?: 'Sekolah Ramah Anak, Berkarakter, dan Berbudaya Digital';
     $heroSub = trim((string)($settings['hero_subtitle'] ?? '')) ?: 'Portal resmi sekolah untuk informasi, kegiatan, profil guru, layanan pendidikan, dan berbagai informasi terkini.';
     $btn1 = trim((string)($settings['hero_button_text'] ?? '')) ?: 'Jelajahi Portal';
+    $btn1 = rtrim((string)preg_replace('/(?:\s*[→➔➜➤▶])+\s*$/u', '', $btn1)) ?: 'Jelajahi Portal';
     $btn1url = trim((string)($settings['hero_button_url'] ?? '')) ?: '/?page=informasi';
     $btn2 = trim((string)($settings['hero_button2_text'] ?? '')) ?: 'Profil Sekolah';
     $btn2url = trim((string)($settings['hero_button2_url'] ?? '')) ?: '/?page=profil';
@@ -375,10 +376,10 @@ body{margin:0;background:#f5f8fb}
 </style>
 
 
-<link rel="stylesheet" href="/assets/css/cloud-guru-public-overrides.css?v=5"><link rel="stylesheet" href="/assets/css/glass-ui.css?v=2"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/css/public-cyber.css?v=3"></head><body>
+<link rel="stylesheet" href="/assets/css/cloud-guru-public-overrides.css?v=6"><link rel="stylesheet" href="/assets/css/glass-ui.css?v=2"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/css/public-cyber.css?v=4"></head><body>
 <header class="published-header<?= $header['header_transparent']?' header-transparent':'' ?><?= $header['header_overlay']?' header-overlay':'' ?>">
 <div class="ph-brand"><?php if($settings['logo_url']):?><img src="<?=htmlspecialchars($settings['logo_url'])?>" alt="Logo sekolah"><?php else:?><div class="ph-logo">01</div><?php endif;?><div class="ph-copy"><b><?=htmlspecialchars($settings['site_name'])?></b><small><?=htmlspecialchars($settings['tagline'])?></small></div></div>
-<?php if($navbar['navbar_enabled']):?><details class="ph-menu-wrap"><summary class="ph-menu" aria-label="Buka menu"><span class="ph-menu-open">☰</span><span class="ph-menu-close">✕</span></summary><nav class="ph-nav nav-style-<?=htmlspecialchars($navbar['navbar_style'])?>"><?php foreach($navbar['navbar_items'] as $it):$navHref=(string)($it['url']??'#');$navQuery=[];parse_str((string)(parse_url($navHref,PHP_URL_QUERY)??''),$navQuery);$navActive=isset($navQuery['page'])&&strtolower((string)$navQuery['page'])===$pageSlug;?><a href="<?=htmlspecialchars($navHref,ENT_QUOTES,'UTF-8')?>"<?=$navActive?' class="is-current" aria-current="page"':''?>><?=htmlspecialchars($it['label']??'Menu',ENT_QUOTES,'UTF-8')?></a><?php endforeach;?></nav></details><?php endif;?><div class="ph-header-right"><button type="button" id="publicThemeToggle" class="ph-theme-btn" onclick="if(window.cgTogglePublicTheme)window.cgTogglePublicTheme()" title="Ganti Mode Cyber-Robotics / Terang"><span id="publicThemeIcon" aria-hidden="true"><?= $publicTheme === 'cyber' ? '☀️' : '⚡' ?></span><span class="ph-theme-text" id="publicThemeLabel"><?= $publicTheme === 'cyber' ? 'Terang' : 'Cyber' ?></span></button><a class="ph-cta ph-cloud-login" href="/auth/login.php">☁️ Masuk Cloud Guru</a></div></header>
+<?php if($navbar['navbar_enabled']):?><div class="ph-menu-wrap"><button type="button" class="ph-menu" aria-label="Buka menu" aria-expanded="false"><span class="ph-menu-open">☰</span><span class="ph-menu-close">✕</span></button><nav class="ph-nav nav-style-<?=htmlspecialchars($navbar['navbar_style'])?>"><?php foreach($navbar['navbar_items'] as $it):$navHref=(string)($it['url']??'#');$navQuery=[];parse_str((string)(parse_url($navHref,PHP_URL_QUERY)??''),$navQuery);$navActive=isset($navQuery['page'])&&strtolower((string)$navQuery['page'])===$pageSlug;?><a href="<?=htmlspecialchars($navHref,ENT_QUOTES,'UTF-8')?>"<?=$navActive?' class="is-current" aria-current="page"':''?>><?=htmlspecialchars($it['label']??'Menu',ENT_QUOTES,'UTF-8')?></a><?php endforeach;?></nav></div><?php endif;?><div class="ph-header-right"><button type="button" id="publicThemeToggle" class="ph-theme-btn" onclick="if(window.cgTogglePublicTheme)window.cgTogglePublicTheme()" title="Ganti Mode Cyber-Robotics / Terang"><span id="publicThemeIcon" aria-hidden="true"><?= $publicTheme === 'cyber' ? '☀️' : '⚡' ?></span><span class="ph-theme-text" id="publicThemeLabel"><?= $publicTheme === 'cyber' ? 'Terang' : 'Cyber' ?></span></button><a class="ph-cta ph-cloud-login" href="/auth/login.php">☁️ Masuk Cloud Guru</a></div></header>
 <main class="published-wrap">
 <?php if ($pageSlug !== 'home'): ?>
 <nav class="public-page-backhome" aria-label="Navigasi halaman">
@@ -391,24 +392,31 @@ body{margin:0;background:#f5f8fb}
 <script id="public-menu-responsive-init">
 (function(){
   function initPublicMenu(){
-    var menu=document.querySelector('.published-header details.ph-menu-wrap');
+    var menu=document.querySelector('.published-header .ph-menu-wrap');
     if(!menu) return;
-    var trigger=menu.querySelector('summary.ph-menu');
+    var trigger=menu.querySelector('.ph-menu');
     if(!trigger) return;
-    trigger.setAttribute('aria-expanded',menu.open?'true':'false');
-    menu.addEventListener('toggle',function(){
-      trigger.setAttribute('aria-expanded',menu.open?'true':'false');
+    function setMenuOpen(on){
+      menu.classList.toggle('is-open', !!on);
+      if (menu.tagName === 'DETAILS') menu.open = !!on;
+      trigger.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    setMenuOpen(false);
+    trigger.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      setMenuOpen(!menu.classList.contains('is-open'));
     });
     menu.querySelectorAll('.ph-nav a').forEach(function(link){
       link.addEventListener('click',function(){
-        if(window.matchMedia('(max-width: 760px)').matches) menu.open=false;
+        if(window.matchMedia('(max-width: 760px)').matches) setMenuOpen(false);
       });
     });
     document.addEventListener('click',function(event){
-      if(menu.open && window.matchMedia('(max-width: 760px)').matches && !menu.contains(event.target)) menu.open=false;
+      if(menu.classList.contains('is-open') && window.matchMedia('(max-width: 760px)').matches && !menu.contains(event.target)) setMenuOpen(false);
     });
     window.addEventListener('resize',function(){
-      if(window.matchMedia('(min-width: 761px)').matches) menu.open=false;
+      if(window.matchMedia('(min-width: 761px)').matches) setMenuOpen(false);
     },{passive:true});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initPublicMenu,{once:true});
