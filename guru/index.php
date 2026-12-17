@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/auth.php';
 wajib_login();
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/includes/public_teachers_widget.php';
 
 function guru_e($v): string
 {
@@ -153,32 +154,6 @@ if ($myAbsRow && $myCloudRow) {
         }
     }
 }
-
-// Bangun direktori guru gabungan (deduplikasi NIP / Nama)
-$directory = [];
-$seenKeys = [];
-foreach ($absTeachers as $row) {
-    $key = $row['nip'] !== '' ? 'nip:' . $row['nip'] : 'name:' . strtolower($row['name']);
-    $seenKeys[$key] = count($directory);
-    $directory[] = $row;
-}
-foreach ($cloudTeachers as $row) {
-    $keyNip = $row['nip'] !== '' ? 'nip:' . $row['nip'] : '';
-    $keyName = 'name:' . strtolower($row['name']);
-    $idx = ($keyNip !== '' && isset($seenKeys[$keyNip]))
-        ? $seenKeys[$keyNip]
-        : (isset($seenKeys[$keyName]) ? $seenKeys[$keyName] : null);
-    if ($idx !== null) {
-        foreach (['subject', 'education', 'bio', 'email', 'phone', 'photo'] as $k) {
-            if ($directory[$idx][$k] === '' && $row[$k] !== '') {
-                $directory[$idx][$k] = $row[$k];
-            }
-        }
-    } else {
-        $seenKeys[$keyName] = count($directory);
-        $directory[] = $row;
-    }
-}
 ?>
 <!doctype html>
 <html lang="id">
@@ -316,61 +291,13 @@ body{margin:0;min-height:100vh;background:#f0f5fc;color:var(--ink);font:15px/1.5
   <div class="card">
     <div class="dir-head">
       <div>
-        <h2>📋 Direktori Pendidik &amp; PTK (<?= count($directory) ?>)</h2>
-        <p class="hint">Daftar tenaga pendidik dan kependidikan aktif sekolah.</p>
+        <h2>📋 Direktori Kepala Sekolah, Guru &amp; PTK</h2>
+        <p class="hint">Klik foto atau tombol Data Diri, lalu geser untuk melihat anggota lainnya.</p>
       </div>
-      <input id="guruSearch" class="dir-search" type="search" placeholder="Cari nama guru, NIP, NUPTK, atau jabatan...">
     </div>
-
-    <?php if (!$directory): ?>
-      <p class="hint">Belum ada data guru tersedia. Admin dapat menyinkronkan atau menambahkan guru melalui menu Kelola Profil Guru.</p>
-    <?php else: ?>
-      <div class="teacher-grid" id="teacherGrid">
-        <?php foreach ($directory as $t):
-          $pUrl = guru_photo_url($t['photo'] ?? '');
-          $ini = strtoupper(function_exists('mb_substr') ? mb_substr($t['name'], 0, 1, 'UTF-8') : substr($t['name'], 0, 1));
-          $searchBlob = strtolower($t['name'] . ' ' . $t['nip'] . ' ' . $t['nuptk'] . ' ' . $t['position'] . ' ' . $t['subject']);
-        ?>
-          <article class="teacher-card" data-search="<?= guru_e($searchBlob) ?>">
-            <div class="tc-top">
-              <div class="tc-avatar">
-                <?php if ($pUrl !== ''): ?>
-                  <img src="<?= guru_e($pUrl) ?>" alt="<?= guru_e($t['name']) ?>">
-                <?php else: ?>
-                  <?= guru_e($ini ?: 'G') ?>
-                <?php endif; ?>
-              </div>
-              <div>
-                <div class="tc-name"><?= guru_e($t['name']) ?></div>
-                <div class="tc-pos"><?= guru_e($t['position'] ?: 'Tenaga Pendidik') ?></div>
-              </div>
-            </div>
-            <div class="tc-details">
-              <?php if ($t['nip'] !== ''): ?><span><strong>NIP:</strong> <?= guru_e($t['nip']) ?></span><?php endif; ?>
-              <?php if ($t['nuptk'] !== ''): ?><span><strong>NUPTK:</strong> <?= guru_e($t['nuptk']) ?></span><?php endif; ?>
-              <?php if ($t['subject'] !== ''): ?><span><strong>Mapel:</strong> <?= guru_e($t['subject']) ?></span><?php endif; ?>
-              <?php if ($t['education'] !== ''): ?><span><strong>Pendidikan:</strong> <?= guru_e($t['education']) ?></span><?php endif; ?>
-            </div>
-          </article>
-        <?php endforeach; ?>
-      </div>
-    <?php endif; ?>
+    <?= cg_render_public_teachers_showcase($pdo); ?>
   </div>
 </div>
 </main>
-<script>
-(function(){
-  var input = document.getElementById('guruSearch');
-  var grid = document.getElementById('teacherGrid');
-  if (!input || !grid) return;
-  input.addEventListener('input', function(){
-    var q = input.value.trim().toLowerCase();
-    grid.querySelectorAll('.teacher-card').forEach(function(card){
-      var hay = card.getAttribute('data-search') || '';
-      card.style.display = (!q || hay.indexOf(q) !== -1) ? '' : 'none';
-    });
-  });
-})();
-</script>
 </body>
 </html>

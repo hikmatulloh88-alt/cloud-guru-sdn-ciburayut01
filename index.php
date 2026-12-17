@@ -8,6 +8,7 @@ require_once __DIR__.'/includes/compat.php';
 require_once __DIR__.'/config/database.php';
 require_once __DIR__.'/includes/portal_sync.php';
 require_once __DIR__.'/config/school_stats.php';
+require_once __DIR__.'/includes/public_teachers_widget.php';
 $pageSlug=strtolower(trim((string)($_GET['page']??'home')));
 if(!preg_match('/^[a-z0-9-]{1,120}$/',$pageSlug))$pageSlug='home';
 $settings=['site_name'=>'SDN CIBURAYUT 01','tagline'=>'Portal Informasi Sekolah','site_theme'=>'cyber','logo_url'=>'','favicon_url'=>'','address'=>'Cigombong, Kabupaten Bogor','phone'=>'','email'=>'info@sdnciburayut01.com','whatsapp'=>'','facebook_url'=>'','instagram_url'=>'','youtube_url'=>'','maps_embed_url'=>'','maps_link'=>'','footer_text'=>'© '.date('Y').' SDN Ciburayut 01. Semua hak dilindungi.','primary_color'=>'#1565c0','seo_title'=>'','seo_description'=>'Portal resmi SDN Ciburayut 01. Informasi sekolah, berita, agenda, profil guru, galeri, dan layanan digital.','seo_keywords'=>'SDN Ciburayut 01, sekolah dasar, Ciburayut, Cigombong, Bogor, portal sekolah','seo_author'=>'SDN Ciburayut 01','seo_og_image'=>'','seo_canonical'=>'','seo_robots'=>'index,follow'];
@@ -144,162 +145,9 @@ function renderPublicNews($pdo){
 }
 
 function renderPublicTeachers($pdo){
-  /*
-   * MASTER PROFIL GURU TERINTEGRASI:
-   * Menggabungkan Master Guru aktif dari database Aplikasi Absensi (SICIBU)
-   * dan pengayaan biodata/foto/mapel dari tabel Cloud Guru (teachers /admin/guru/).
-   */
-  $absRows = [];
-  $absDb = function_exists('cg_connect_absensi_db') ? cg_connect_absensi_db() : null;
-
-  if ($absDb instanceof mysqli) {
-    try {
-      $gCols = [];
-      $rg = @$absDb->query('SHOW COLUMNS FROM guru');
-      if ($rg) {
-        while ($c = $rg->fetch_assoc()) {
-          $gCols[(string)$c['Field']] = true;
-        }
-      }
-      if ($gCols) {
-        $where = [];
-        if (isset($gCols['status'])) {
-          $where[] = "(status IS NULL OR status='' OR LOWER(TRIM(status))='aktif')";
-        }
-        if (isset($gCols['school_id'])) {
-          $where[] = '(school_id = 1 OR school_id IS NULL OR school_id = 0)';
-        }
-        $orderCol = isset($gCols['nama']) ? 'nama' : (isset($gCols['name']) ? 'name' : 'id_guru');
-        $sql = 'SELECT * FROM guru'
-             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-             . " ORDER BY
-                  CASE
-                    WHEN LOWER(COALESCE(jabatan,'')) LIKE '%kepala sekolah%' THEN 0
-                    WHEN LOWER(COALESCE(jenis_ptk,'')) LIKE '%kepala sekolah%' THEN 0
-                    ELSE 1
-                  END,
-                  `$orderCol` ASC, id_guru ASC
-                LIMIT 100";
-        $q = @$absDb->query($sql);
-        if ($q) {
-          while ($r = $q->fetch_assoc()) {
-            $absRows[] = $r;
-          }
-        }
-      }
-    } catch (Throwable $e) {
-      error_log('renderPublicTeachers absensi: ' . $e->getMessage());
-      $absRows = [];
-    }
-  }
-
-  $cloudAll = [];
-  $cloudByNip = [];
-  $cloudByName = [];
-  try {
-    $qCloud = $pdo->query('SELECT * FROM teachers ORDER BY sort_order ASC, id ASC LIMIT 100');
-    if ($qCloud) {
-      while ($c = $qCloud->fetch(PDO::FETCH_ASSOC)) {
-        $cloudAll[] = $c;
-        $cNip = trim((string)($c['nip'] ?? ''));
-        $cName = strtolower(trim((string)($c['name'] ?? '')));
-        if ($cNip !== '' && !isset($cloudByNip[$cNip])) {
-          $cloudByNip[$cNip] = $c;
-        }
-        if ($cName !== '' && !isset($cloudByName[$cName])) {
-          $cloudByName[$cName] = $c;
-        }
-      }
-    }
-  } catch (Throwable $e) {
-    $cloudAll = [];
-  }
-
-  $merged = [];
-  $usedCloudIds = [];
-  foreach ($absRows as $r) {
-    $name = trim((string)($r['nama'] ?? $r['name'] ?? ''));
-    if ($name === '') {
-      continue;
-    }
-    $nip = trim((string)($r['nip'] ?? ''));
-    $match = ($nip !== '' && isset($cloudByNip[$nip]))
-      ? $cloudByNip[$nip]
-      : ($cloudByName[strtolower($name)] ?? null);
-
-    if ($match) {
-      if (isset($match['id'])) {
-        $usedCloudIds[(int)$match['id']] = true;
-      }
-      if (isset($match['is_active']) && (int)$match['is_active'] === 0) {
-        continue;
-      }
-    }
-
-    $merged[] = [
-      'name'      => $name,
-      'nip'       => $nip,
-      'nuptk'     => trim((string)($r['nuptk'] ?? ($match['nuptk'] ?? ''))),
-      'position'  => trim((string)(($match['position'] ?? '') !== '' ? $match['position'] : ($r['jabatan'] ?? $r['jenis_ptk'] ?? ''))),
-      'subject'   => trim((string)(($match['subject'] ?? '') !== '' ? $match['subject'] : ($r['jenis_ptk'] ?? ''))),
-      'education' => trim((string)($match['education'] ?? '')),
-      'bio'       => trim((string)($match['bio'] ?? '')),
-      'photo'     => trim((string)(($match['photo'] ?? '') !== '' ? $match['photo'] : ($r['foto'] ?? ''))),
-    ];
-  }
-
-  foreach ($cloudAll as $c) {
-    $cid = (int)($c['id'] ?? 0);
-    if ($cid > 0 && isset($usedCloudIds[$cid])) {
-      continue;
-    }
-    if (isset($c['is_active']) && (int)$c['is_active'] === 0) {
-      continue;
-    }
-    $cName = trim((string)($c['name'] ?? ''));
-    if ($cName === '') {
-      continue;
-    }
-    $merged[] = [
-      'name'      => $cName,
-      'nip'       => trim((string)($c['nip'] ?? '')),
-      'nuptk'     => trim((string)($c['nuptk'] ?? '')),
-      'position'  => trim((string)($c['position'] ?? '')),
-      'subject'   => trim((string)($c['subject'] ?? '')),
-      'education' => trim((string)($c['education'] ?? '')),
-      'bio'       => trim((string)($c['bio'] ?? '')),
-      'photo'     => trim((string)($c['photo'] ?? '')),
-    ];
-  }
-
-  if(!$merged) return '<div class="teachers-empty"><b>Profil guru belum tersedia.</b><span>Data akan tampil setelah profil guru diaktifkan pada Aplikasi Absensi atau menu Kelola Profil Guru.</span></div>';
-
-  $h='<div class="public-teacher-grid">';
-  foreach($merged as $m){
-    $name = $m['name'];
-    $photo = function_exists('cg_resolve_teacher_photo') ? cg_resolve_teacher_photo($m['photo']) : '';
-    $position = $m['position'];
-    $subject = $m['subject'];
-    $education = $m['education'];
-    $nip = $m['nip'];
-    $nuptk = $m['nuptk'];
-
-    $h.='<article class="public-teacher-card">';
-    if($photo !== ''){
-      $h.='<img src="'.htmlspecialchars($photo,ENT_QUOTES,'UTF-8').'" alt="Foto '.htmlspecialchars($name,ENT_QUOTES,'UTF-8').'" loading="lazy">';
-    }else{
-      $h.='<div class="teacher-avatar">👨‍🏫</div>';
-    }
-    $h.='<div class="public-teacher-body">';
-    $h.='<h3>'.htmlspecialchars($name,ENT_QUOTES,'UTF-8').'</h3>';
-    if($position!=='') $h.='<div class="teacher-position">'.htmlspecialchars($position,ENT_QUOTES,'UTF-8').'</div>';
-    if($subject!=='') $h.='<div class="teacher-meta">📚 '.htmlspecialchars($subject,ENT_QUOTES,'UTF-8').'</div>';
-    if($education!=='') $h.='<div class="teacher-meta">🎓 '.htmlspecialchars($education,ENT_QUOTES,'UTF-8').'</div>';
-    if($nip!=='') $h.='<div class="teacher-meta">🪪 NIP: '.htmlspecialchars($nip,ENT_QUOTES,'UTF-8').'</div>';
-    if($nuptk!=='') $h.='<div class="teacher-meta">🆔 NUPTK: '.htmlspecialchars($nuptk,ENT_QUOTES,'UTF-8').'</div>';
-    $h.='</div></article>';
-  }
-  return $h.'</div>';
+  return function_exists('cg_render_public_teachers_showcase')
+    ? cg_render_public_teachers_showcase($pdo)
+    : '<div class="teachers-empty"><b>Profil guru belum tersedia.</b></div>';
 }
 
 function safeExternalUrl($url,$allowedHosts=[]){
@@ -396,7 +244,7 @@ if(str_contains((string)$published,'data-teachers-block="1"')){$teacherHtml=rend
 
 // PUBLIC GURU: halaman ini selalu terhubung ke data Profil Guru admin, meskipun konten Builder lama tidak memiliki marker guru.
 if ($pageSlug === 'guru') {
-    $published = '<section class="public-page-section public-guru-page"><div class="eyebrow">TENAGA PENDIDIK</div><h1>Profil Guru</h1><p>Kenali tenaga pendidik dan kependidikan SDN Ciburayut 01.</p>'.renderPublicTeachers($pdo).'</section>';
+    $published = '<section class="public-page-section public-guru-page"><div class="eyebrow">TENAGA PENDIDIK &amp; KEPENDIDIKAN</div><h1>Kepala Sekolah, Guru &amp; Staf</h1><p>Kenali pimpinan, pendidik, dan tenaga kependidikan SDN Ciburayut 01. Klik foto atau tombol Data Diri lalu geser untuk melihat anggota lainnya.</p>'.renderPublicTeachers($pdo).'</section>';
 }
 
 // Statistik sekolah live hanya di beranda. Konten Builder dan menu lama tetap dipertahankan.
@@ -425,6 +273,15 @@ if ($pageSlug === 'home' && $schoolStatsHtml !== '') {
         }
         if (!$inserted) $published = $schoolStatsHtml.$published;
     }
+}
+if ($pageSlug === 'home' && !str_contains((string)$published, 'cg-guru-showcase') && !str_contains((string)$published, 'data-teachers-block')) {
+    $homeTeacherShowcase = renderPublicTeachers($pdo);
+    $published .= '<section class="public-page-section public-guru-home" data-teachers-block="1">'
+        . '<div class="eyebrow">TENAGA PENDIDIK &amp; KEPENDIDIKAN</div>'
+        . '<h2>Kepala Sekolah, Guru &amp; Staf</h2>'
+        . '<p>Klik foto atau tombol Data Diri untuk melihat biodata lengkap, lalu geser untuk melihat anggota lainnya.</p>'
+        . $homeTeacherShowcase
+        . '</section>';
 }
 
 if(isset($_GET['news']) && $pageSlug==='informasi'){
